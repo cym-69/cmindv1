@@ -3,7 +3,8 @@
 import { useState, useMemo } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { MainNavigation } from '@/components/layout/MainNavigation';
-import { PremiumCard, PremiumButton, PremiumInput, PremiumBadge, PageHeader, SectionHeader } from '@/components/ui/PremiumComponents';
+import { PremiumInput, PremiumBadge, PageHeader, SectionHeader } from '@/components/ui/PremiumComponents';
+import { LiquidGlassCard, LiquidGlassButton } from '@/components/animated';
 
 // Voice/Person data
 const voicesData = [
@@ -141,7 +142,7 @@ export default function VoicesPage() {
 
     // Filter and sort voices
     const filteredVoices = useMemo(() => {
-        let voices = voicesData.filter(voice => {
+        const voices = voicesData.filter(voice => {
             const matchesSearch = voice.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
                 voice.handle.toLowerCase().includes(searchQuery.toLowerCase());
             const matchesCategory = !selectedCategory || voice.category === selectedCategory;
@@ -178,9 +179,9 @@ export default function VoicesPage() {
                 {/* Featured Voice Spotlight */}
                 <section className="mb-10">
                     <SectionHeader title="Featured Voice" subtitle="Most influential this week" />
-                    <PremiumCard variant="glow" className="p-6">
+                    <LiquidGlassCard variant="glow" className="p-6" glowColor="rgba(59, 130, 246, 0.2)">
                         <div className="flex flex-col md:flex-row gap-6 items-start">
-                            <div className="w-20 h-20 rounded-2xl bg-gradient-to-br from-blue-500/20 to-purple-500/20 flex items-center justify-center text-4xl">
+                            <div className="w-20 h-20 rounded-2xl bg-gradient-to-br from-blue-500/20 to-purple-500/20 flex items-center justify-center text-4xl shadow-[0_0_30px_rgba(59,130,246,0.2)]">
                                 {voicesData[6].avatar}
                             </div>
                             <div className="flex-1">
@@ -209,11 +210,11 @@ export default function VoicesPage() {
                                     </div>
                                 </div>
                             </div>
-                            <PremiumButton variant="primary">
+                            <LiquidGlassButton variant="primary">
                                 View Profile
-                            </PremiumButton>
+                            </LiquidGlassButton>
                         </div>
-                    </PremiumCard>
+                    </LiquidGlassCard>
                 </section>
 
                 {/* Search & Filters */}
@@ -227,23 +228,24 @@ export default function VoicesPage() {
                             className="flex-1"
                         />
                         <div className="flex gap-2 overflow-x-auto pb-2 no-scrollbar">
-                            <PremiumButton
-                                variant={selectedCategory === null ? 'primary' : 'default'}
+                            <LiquidGlassButton
+                                variant={selectedCategory === null ? 'primary' : 'ghost'}
                                 size="sm"
                                 onClick={() => setSelectedCategory(null)}
                             >
                                 All
-                            </PremiumButton>
+                            </LiquidGlassButton>
                             {categories.map(cat => (
-                                <PremiumButton
+                                <LiquidGlassButton
                                     key={cat}
-                                    variant={selectedCategory === cat ? 'primary' : 'default'}
+                                    variant={selectedCategory === cat ? 'primary' : 'ghost'}
                                     size="sm"
                                     onClick={() => setSelectedCategory(cat)}
+                                    className="whitespace-nowrap"
                                 >
-                                    <span style={{ color: categoryColors[cat] }}>●</span>
+                                    <span style={{ color: categoryColors[cat], marginRight: '6px' }}>●</span>
                                     {categoryLabels[cat]}
-                                </PremiumButton>
+                                </LiquidGlassButton>
                             ))}
                         </div>
                     </div>
@@ -256,8 +258,8 @@ export default function VoicesPage() {
                                 key={sort}
                                 onClick={() => setSortBy(sort)}
                                 className={`px-3 py-1.5 text-xs rounded-lg transition-colors ${sortBy === sort
-                                        ? 'bg-white/10 text-white'
-                                        : 'text-white/40 hover:text-white/60'
+                                    ? 'bg-white/10 text-white'
+                                    : 'text-white/40 hover:text-white/60'
                                     }`}
                             >
                                 {sort.charAt(0).toUpperCase() + sort.slice(1)}
@@ -272,38 +274,53 @@ export default function VoicesPage() {
                         title="Voice Leaderboard"
                         subtitle={`${filteredVoices.length} voices ranked by ${sortBy}`}
                     />
-                    <div className="space-y-3">
+                    <motion.div
+                        className="space-y-3"
+                        variants={{
+                            hidden: { opacity: 0 },
+                            show: {
+                                opacity: 1,
+                                transition: {
+                                    staggerChildren: 0.05
+                                }
+                            }
+                        }}
+                        initial="hidden"
+                        animate="show"
+                    >
                         {filteredVoices.map((voice, index) => (
                             <motion.div
                                 key={voice.id}
-                                initial={{ opacity: 0, x: -20 }}
-                                animate={{ opacity: 1, x: 0 }}
-                                transition={{ delay: index * 0.05 }}
+                                variants={{
+                                    hidden: { opacity: 0, x: -20 },
+                                    show: { opacity: 1, x: 0 }
+                                }}
                             >
-                                <PremiumCard
+                                <LiquidGlassCard
                                     variant="interactive"
-                                    className="p-4"
+                                    className="p-4 group"
                                     onClick={() => setSelectedVoice(voice)}
+                                    enableMouseGlow
                                 >
                                     <div className="flex items-center gap-4">
                                         {/* Rank */}
-                                        <div className={`w-8 h-8 rounded-lg flex items-center justify-center text-sm font-bold ${index === 0 ? 'bg-yellow-500/20 text-yellow-400' :
-                                                index === 1 ? 'bg-gray-400/20 text-gray-300' :
-                                                    index === 2 ? 'bg-orange-500/20 text-orange-400' :
-                                                        'bg-white/5 text-white/40'
+                                        <div className={`w-8 h-8 rounded-lg flex items-center justify-center text-sm font-bold ${index === 0 ? 'bg-yellow-500/20 text-yellow-400 border border-yellow-500/30' :
+                                            index === 1 ? 'bg-gray-400/20 text-gray-300 border border-gray-400/30' :
+                                                index === 2 ? 'bg-orange-500/20 text-orange-400 border border-orange-500/30' :
+                                                    'bg-white/5 text-white/40'
                                             }`}>
                                             {index + 1}
                                         </div>
 
                                         {/* Avatar */}
-                                        <div className="w-12 h-12 rounded-xl bg-white/5 flex items-center justify-center text-2xl">
+                                        <div className="w-12 h-12 rounded-xl bg-white/5 flex items-center justify-center text-2xl group-hover:scale-105 transition-transform duration-300">
                                             {voice.avatar}
                                         </div>
 
                                         {/* Info */}
                                         <div className="flex-1 min-w-0">
                                             <div className="flex items-center gap-2 flex-wrap">
-                                                <h3 className="font-semibold text-white truncate">{voice.name}</h3>
+                                                <h3 className="font-semibold text-white truncate group-hover:text-violet-300 transition-colors">{voice.name}</h3>
                                                 {voice.trending && (
                                                     <PremiumBadge variant="warning" size="sm">🔥</PremiumBadge>
                                                 )}
@@ -338,19 +355,19 @@ export default function VoicesPage() {
                                         {/* Topics */}
                                         <div className="hidden lg:flex gap-1">
                                             {voice.topics.slice(0, 2).map(topic => (
-                                                <span key={topic} className="px-2 py-1 text-xs bg-white/5 rounded-lg text-white/50">
+                                                <span key={topic} className="px-2 py-1 text-xs bg-white/5 rounded-lg text-white/50 border border-white/5">
                                                     {topic}
                                                 </span>
                                             ))}
                                         </div>
 
                                         {/* Arrow */}
-                                        <div className="text-white/30">→</div>
+                                        <div className="text-white/30 group-hover:translate-x-1 transition-transform">→</div>
                                     </div>
-                                </PremiumCard>
+                                </LiquidGlassCard>
                             </motion.div>
                         ))}
-                    </div>
+                    </motion.div>
                 </section>
 
                 {/* Voice Detail Modal */}
@@ -370,9 +387,9 @@ export default function VoicesPage() {
                                 className="w-full max-w-lg"
                                 onClick={(e) => e.stopPropagation()}
                             >
-                                <PremiumCard className="p-6">
+                                <LiquidGlassCard className="p-6" glowColor="rgba(139, 92, 246, 0.2)" enableMouseGlow>
                                     <div className="flex items-start gap-4 mb-6">
-                                        <div className="w-16 h-16 rounded-2xl bg-gradient-to-br from-blue-500/20 to-purple-500/20 flex items-center justify-center text-3xl">
+                                        <div className="w-16 h-16 rounded-2xl bg-gradient-to-br from-blue-500/20 to-purple-500/20 flex items-center justify-center text-3xl shadow-[0_0_20px_rgba(139,92,246,0.2)]">
                                             {selectedVoice.avatar}
                                         </div>
                                         <div className="flex-1">
@@ -398,19 +415,19 @@ export default function VoicesPage() {
                                     <p className="text-white/60 text-sm mb-6">{selectedVoice.bio}</p>
 
                                     <div className="grid grid-cols-3 gap-4 mb-6">
-                                        <div className="text-center p-4 bg-white/5 rounded-xl">
+                                        <div className="text-center p-4 bg-white/5 rounded-xl border border-white/5">
                                             <div className="text-2xl font-bold text-white">
                                                 {(selectedVoice.reach / 1000).toFixed(0)}K
                                             </div>
                                             <div className="text-xs text-white/40">Reach</div>
                                         </div>
-                                        <div className="text-center p-4 bg-white/5 rounded-xl">
+                                        <div className="text-center p-4 bg-white/5 rounded-xl border border-white/5">
                                             <div className="text-2xl font-bold text-green-400">
                                                 +{selectedVoice.engagement}%
                                             </div>
                                             <div className="text-xs text-white/40">Engagement</div>
                                         </div>
-                                        <div className="text-center p-4 bg-white/5 rounded-xl">
+                                        <div className="text-center p-4 bg-white/5 rounded-xl border border-white/5">
                                             <div className="text-2xl font-bold text-blue-400">
                                                 {(selectedVoice.influence * 100).toFixed(0)}%
                                             </div>
@@ -422,7 +439,7 @@ export default function VoicesPage() {
                                         <h4 className="text-xs text-white/40 uppercase mb-2">Top Topics</h4>
                                         <div className="flex flex-wrap gap-2">
                                             {selectedVoice.topics.map(topic => (
-                                                <span key={topic} className="px-3 py-1.5 text-sm bg-white/5 rounded-lg text-white/70">
+                                                <span key={topic} className="px-3 py-1.5 text-sm bg-white/5 rounded-lg text-white/70 border border-white/5">
                                                     {topic}
                                                 </span>
                                             ))}
@@ -430,14 +447,14 @@ export default function VoicesPage() {
                                     </div>
 
                                     <div className="flex gap-3">
-                                        <PremiumButton variant="primary" className="flex-1">
+                                        <LiquidGlassButton variant="primary" className="flex-1">
                                             View Full Profile
-                                        </PremiumButton>
-                                        <PremiumButton variant="default">
+                                        </LiquidGlassButton>
+                                        <LiquidGlassButton variant="ghost">
                                             Follow
-                                        </PremiumButton>
+                                        </LiquidGlassButton>
                                     </div>
-                                </PremiumCard>
+                                </LiquidGlassCard>
                             </motion.div>
                         </motion.div>
                     )}

@@ -2,11 +2,10 @@
 
 import { useState, useEffect, useMemo } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { PackedBubbleChart, BubbleData } from '@/components/charts/PackedBubbleChart';
-import { TopicTreemap, TreemapData } from '@/components/charts/TopicTreemap';
-import { MomentumStream, generateStreamData } from '@/components/charts/MomentumStream';
-import { MindshareFlow, demoFlowNodes, demoFlowLinks } from '@/components/charts/MindshareFlow';
-import { KPIGrid } from '@/components/dashboard/KPICards';
+import { BubbleData } from '@/components/charts/PackedBubbleChart';
+import { TreemapData } from '@/components/charts/TopicTreemap';
+import { generateDemoTimelineData, demoTimelineEvents } from '@/components/charts/PremiumMomentumTimeline';
+import { demoFlowNodes, demoFlowEdges } from '@/components/charts/CulturalFlowNetwork';
 import { RankedList } from '@/components/dashboard/RankedList';
 import { ActivityFeed } from '@/components/dashboard/ActivityFeed';
 import { TrendBar } from '@/components/dashboard/TrendBar';
@@ -16,85 +15,18 @@ import { MainNavigation } from '@/components/layout/MainNavigation';
 import { FixedBottomNav } from '@/components/ui/PremiumComponents';
 import { DataTable } from '@/components/dashboard/DataTable';
 import { IntelligenceFeed } from '@/components/intelligence/IntelligenceFeed';
+import { LiquidGlassButton, LiquidGlassCard } from '@/components/animated';
 import dynamic from 'next/dynamic';
+import { useSimulationStore } from '@/lib/store/simulationStore';
+import { WelcomeModal } from '@/components/onboarding/WelcomeModal';
 
 const AttentionFlowScene = dynamic(() => import('@/components/visualizations/3d/AttentionFlowScene'), { ssr: false });
-
-// Demo data with 4th/5th dimensions + audience metrics for overlap calculation
-// audienceProfile: [conservative, liberal, young, old, urban, rural, educated, working_class]
-// historicalAudience: last 7 days of audience size (normalized)
-const topicsData: BubbleData[] = [
-  {
-    id: 'immigration', label: 'Immigration', value: 125000, velocity: 0.36, sentiment: -0.2,
-    category: 'politics', volatility: 0.7, freshness: 0.3,
-    audienceProfile: [0.8, 0.2, 0.4, 0.7, 0.4, 0.8, 0.5, 0.7],
-    historicalAudience: [0.7, 0.72, 0.75, 0.8, 0.85, 0.92, 1.0]
-  },
-  {
-    id: 'censorship', label: 'Censorship', value: 98000, velocity: 0.35, sentiment: -0.4,
-    category: 'tech', volatility: 0.8, freshness: 0.5,
-    audienceProfile: [0.6, 0.5, 0.7, 0.4, 0.7, 0.3, 0.8, 0.4],
-    historicalAudience: [0.65, 0.7, 0.72, 0.78, 0.85, 0.93, 1.0]
-  },
-  {
-    id: 'ukraine', label: 'Ukraine Aid', value: 88000, velocity: 0.33, sentiment: 0.1,
-    category: 'politics', volatility: 0.4, freshness: 0.2,
-    audienceProfile: [0.4, 0.7, 0.3, 0.6, 0.6, 0.4, 0.7, 0.4],
-    historicalAudience: [0.8, 0.78, 0.82, 0.85, 0.88, 0.95, 1.0]
-  },
-  {
-    id: 'ai', label: 'AI Safety', value: 76000, velocity: 0.28, sentiment: 0.3,
-    category: 'tech', volatility: 0.6, freshness: 0.8,
-    audienceProfile: [0.4, 0.6, 0.8, 0.2, 0.8, 0.2, 0.9, 0.3],
-    historicalAudience: [0.4, 0.5, 0.6, 0.7, 0.8, 0.9, 1.0]
-  },
-  {
-    id: 'election', label: '2024 Election', value: 145000, velocity: 0.15, sentiment: -0.1,
-    category: 'politics', volatility: 0.5, freshness: 0.1,
-    audienceProfile: [0.5, 0.5, 0.5, 0.6, 0.5, 0.5, 0.5, 0.5],
-    historicalAudience: [0.9, 0.92, 0.93, 0.95, 0.97, 0.98, 1.0]
-  },
-  {
-    id: 'climate', label: 'Climate Policy', value: 54000, velocity: 0.12, sentiment: 0.2,
-    category: 'politics', volatility: 0.3, freshness: 0.4,
-    audienceProfile: [0.2, 0.8, 0.6, 0.4, 0.7, 0.3, 0.8, 0.4],
-    historicalAudience: [0.88, 0.89, 0.90, 0.93, 0.95, 0.97, 1.0]
-  },
-  {
-    id: 'crypto', label: 'Crypto', value: 42000, velocity: -0.08, sentiment: 0.0,
-    category: 'tech', volatility: 0.9, freshness: 0.2,
-    audienceProfile: [0.5, 0.4, 0.8, 0.2, 0.6, 0.4, 0.6, 0.5],
-    historicalAudience: [1.0, 0.98, 0.95, 0.92, 0.88, 0.85, 0.82]
-  },
-  {
-    id: 'tiktok', label: 'TikTok Ban', value: 67000, velocity: 0.22, sentiment: -0.3,
-    category: 'media', volatility: 0.6, freshness: 0.7,
-    audienceProfile: [0.6, 0.4, 0.9, 0.1, 0.7, 0.4, 0.5, 0.6],
-    historicalAudience: [0.5, 0.6, 0.65, 0.75, 0.85, 0.92, 1.0]
-  },
-  {
-    id: 'trans', label: 'Trans Rights', value: 89000, velocity: 0.18, sentiment: -0.5,
-    category: 'culture', volatility: 0.85, freshness: 0.15,
-    audienceProfile: [0.7, 0.4, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5],
-    historicalAudience: [0.85, 0.87, 0.88, 0.90, 0.93, 0.96, 1.0]
-  },
-  {
-    id: 'campus', label: 'Campus Protests', value: 72000, velocity: 0.25, sentiment: -0.3,
-    category: 'culture', volatility: 0.75, freshness: 0.9,
-    audienceProfile: [0.4, 0.7, 0.9, 0.1, 0.8, 0.2, 0.9, 0.2],
-    historicalAudience: [0.3, 0.45, 0.55, 0.7, 0.82, 0.92, 1.0]
-  },
-];
-
-const voicesData = [
-  { id: 'candace', label: 'Candace Owens', value: '212K', change: '+14.8%', changeType: 'positive' as const, color: '#f97316', subtitle: 'Politics, Culture' },
-  { id: 'tucker', label: 'Tucker Carlson', value: '198K', change: '+11.2%', changeType: 'positive' as const, color: '#3b82f6', subtitle: 'Politics, Media' },
-  { id: 'nick', label: 'Nick Fuentes', value: '180K', change: '+23.2%', changeType: 'positive' as const, color: '#ec4899', subtitle: 'Politics' },
-  { id: 'rogan', label: 'Joe Rogan', value: '156K', change: '+8.7%', changeType: 'positive' as const, color: '#ef4444', subtitle: 'Media, Culture' },
-  { id: 'charlie', label: 'Charlie Kirk', value: '145K', change: '+11.5%', changeType: 'positive' as const, color: '#fbbf24', subtitle: 'Politics' },
-  { id: 'shapiro', label: 'Ben Shapiro', value: '138K', change: '+5.3%', changeType: 'positive' as const, color: '#06b6d4', subtitle: 'Politics, Media' },
-  { id: 'alex', label: 'Alex Jones', value: '122K', change: '-2.1%', changeType: 'negative' as const, color: '#22c55e', subtitle: 'Media' },
-];
+const TopicBubbleField = dynamic(() => import('@/components/charts/TopicBubbleField').then(mod => mod.TopicBubbleField), { ssr: false });
+const TopicTreemap = dynamic(() => import('@/components/charts/TopicTreemap').then(mod => mod.TopicTreemap), { ssr: false });
+import { HolographicGlobe } from '@/components/visualizations/HolographicGlobe';
+const PremiumMomentumTimeline = dynamic(() => import('@/components/charts/PremiumMomentumTimeline').then(mod => mod.PremiumMomentumTimeline), { ssr: false });
+const PremiumFlowNetwork = dynamic(() => import('@/components/charts/CulturalFlowNetwork').then(mod => mod.PremiumFlowNetwork), { ssr: false });
+import { getVoiceLocation } from '@/lib/locationUtils';
 
 const categoryColors: Record<string, string> = {
   politics: '#ef4444',
@@ -117,75 +49,42 @@ const generateSparkline = (seed: string) => {
 type VizMode = 'bubbles' | 'treemap' | 'stream' | 'flow' | '3d' | 'table';
 
 export default function Dashboard() {
-  const [currentTime, setCurrentTime] = useState('');
+  const { topics, voices, events, globalMetrics, tick, initialize } = useSimulationStore();
+
   const [detailTopic, setDetailTopic] = useState<BubbleData | null>(null);
   const [hoveredTopic, setHoveredTopic] = useState<BubbleData | null>(null);
   const [colorMode, setColorMode] = useState<'sentiment' | 'category'>('category');
   const [vizMode, setVizMode] = useState<VizMode>('flow');
   const [showNoise, setShowNoise] = useState(true);
-  const [events, setEvents] = useState<Array<{
-    id: string;
-    type: 'surge' | 'merge' | 'split' | 'emergence';
-    description: string;
-    timestamp: number;
-  }>>([]);
 
-  // Cluster attraction data
+  // Initialize and Tick
+  useEffect(() => {
+    initialize();
+    const interval = setInterval(tick, 2000); // 2-second tick for live feel
+    return () => clearInterval(interval);
+  }, [initialize, tick]);
+
+  // Transform Store Topics to BubbleData
+  const bubbleData: BubbleData[] = useMemo(() => topics.map(t => ({
+    id: t.id,
+    label: t.label,
+    value: t.value,
+    velocity: t.velocity,
+    sentiment: t.sentiment,
+    category: t.category,
+    volatility: t.volatility,
+    freshness: t.freshness,
+    audienceProfile: t.audienceProfile,
+    historicalAudience: t.historicalAudience,
+  })), [topics]);
+
+  // Cluster attraction data (static/demo for now)
   const attractionData = useMemo(() => generateDemoAttractionData(), []);
 
-  // Update time
-  useEffect(() => {
-    const updateTime = () => {
-      const now = new Date();
-      setCurrentTime(now.toLocaleTimeString('en-US', {
-        hour: '2-digit',
-        minute: '2-digit',
-        hour12: false
-      }));
-    };
-    updateTime();
-    const interval = setInterval(updateTime, 1000);
-    return () => clearInterval(interval);
-  }, []);
-
-  // Simulate events
-  useEffect(() => {
-    const addEvent = () => {
-      const types: Array<'surge' | 'merge' | 'split' | 'emergence'> = ['surge', 'merge', 'split', 'emergence'];
-      const topic = topicsData[Math.floor(Math.random() * topicsData.length)];
-      const type = types[Math.floor(Math.random() * types.length)];
-
-      const descriptions = {
-        surge: `"${topic.label}" mentions surging +${Math.floor(Math.random() * 30 + 10)}%`,
-        merge: `"${topic.label}" discourse merging with related topics`,
-        split: `"${topic.label}" debate fragmenting into subtopics`,
-        emergence: `New narrative emerging around "${topic.label}"`,
-      };
-
-      const newEvent = {
-        id: Date.now().toString(),
-        type,
-        description: descriptions[type],
-        timestamp: Date.now(),
-      };
-
-      setEvents(prev => [newEvent, ...prev].slice(0, 50));
-    };
-
-    const interval = setInterval(addEvent, 8000);
-    return () => clearInterval(interval);
-  }, []);
-
-  // Stream data for momentum viz
-  const streamData = useMemo(() => {
-    // Pass topic IDs first, then hours
-    return generateStreamData(topicsData.map(t => t.id), 12);
-  }, [topicsData]);
-
-  // Treemap data with enhanced fields
+  // Treemap data
   const treemapData: TreemapData[] = useMemo(() => {
-    const maxValue = Math.max(...topicsData.map(t => t.value));
-    return topicsData.map(t => ({
+    const maxValue = Math.max(...topics.map(t => t.value));
+    return topics.map(t => ({
       id: t.id,
       name: t.label,
       label: t.label,
@@ -193,12 +92,9 @@ export default function Dashboard() {
       category: t.category,
       velocity: t.velocity,
       volatility: t.volatility,
-      // Calculate dominance within category
       dominance: t.value / maxValue,
-      // Generate historical values from audience profile trend
       historicalValues: t.historicalAudience?.map(v => v * (t.value / 1000)) ||
         Array.from({ length: 7 }, (_, i) => (t.value / 1000) * (0.7 + i * 0.05)),
-      // Audience segments from profile
       audienceSegments: t.audienceProfile ? {
         conservative: t.audienceProfile[0],
         liberal: t.audienceProfile[1],
@@ -206,43 +102,43 @@ export default function Dashboard() {
         urban: t.audienceProfile[4],
       } : undefined,
     }));
-  }, []);
+  }, [topics]);
 
-  // High-level KPI cards
+  // KPI Cards
   const kpiData = useMemo(() => [
     {
       label: 'Total Mentions',
-      value: '1.24M',
+      value: (globalMetrics.totalMentions / 1000000).toFixed(2) + 'M',
       change: '+12.3% vs yesterday',
       changeType: 'positive' as const,
       sparkline: generateSparkline("total-mentions"),
     },
     {
       label: 'Active Topics',
-      value: '24',
+      value: globalMetrics.activeTopics.toString(),
       change: '+2 since 6h ago',
       changeType: 'positive' as const,
       sparkline: generateSparkline("active-topics"),
     },
     {
       label: 'Avg Sentiment',
-      value: '-0.12',
+      value: globalMetrics.avgSentiment.toFixed(2),
       change: 'Slightly negative',
       changeType: 'negative' as const,
       sparkline: generateSparkline("avg-sentiment"),
     },
     {
       label: 'Velocity',
-      value: '84/min',
+      value: globalMetrics.velocity + '/min',
       change: 'Accelerating',
       changeType: 'positive' as const,
       sparkline: generateSparkline("velocity"),
     },
-  ], []);
+  ], [globalMetrics]);
 
-  // Topics for ranked list
+  // Ranked Topics
   const rankedTopics = useMemo(() =>
-    [...topicsData]
+    [...topics]
       .sort((a, b) => b.value - a.value)
       .slice(0, 10)
       .map((t, i) => ({
@@ -254,16 +150,15 @@ export default function Dashboard() {
         color: categoryColors[t.category],
         changeValue: Math.abs(t.velocity * 100).toFixed(0) + '%'
       })),
-    []);
+    [topics]);
 
-  // Trend bar data
+  // Trend Bar Data
   const trendData = useMemo(() =>
-    [...topicsData]
+    [...topics]
       .filter(t => Math.abs(t.velocity) > 0.1)
       .sort((a, b) => b.velocity - a.velocity)
       .slice(0, 6)
       .map((t, i) => {
-        // Deterministic trend based on ID
         const seed = t.id.charCodeAt(0);
         const isPos = seed % 2 === 0;
         return {
@@ -274,26 +169,53 @@ export default function Dashboard() {
           sparkline: generateSparkline(t.id)
         };
       }),
-    []);
+    [topics]);
 
-  // Unused handlers removed
-
+  // Voices Data for List (Transform from Store)
+  const rankedVoices = useMemo(() =>
+    voices.map(v => ({
+      id: v.id,
+      label: v.label,
+      value: (v.followers / 1000000).toFixed(1) + 'M',
+      change: v.change,
+      changeType: v.changeType as 'positive' | 'negative' | 'neutral',
+      color: categoryColors[v.category.toLowerCase()] || '#8b5cf6',
+      subtitle: v.category
+    })).sort((a, b) => parseFloat(b.value) - parseFloat(a.value)),
+    [voices]);
 
   // Related voices for modal
   const getRelatedVoices = (topicId: string) => {
-    // Deterministic random for demo
-    return voicesData
+    return voices
       .filter((_, i) => (topicId.length + i) % 2 === 0)
       .slice(0, 3)
       .map(v => ({
         id: v.id,
         name: v.label,
-        mentions: parseInt(v.value.replace('K', '000')),
-        sentiment: Math.random() * 2 - 1 // Random sentiment -1 to 1
+        mentions: v.followers / 10000,
+        sentiment: Math.random() * 2 - 1
       }));
   };
 
-  // Define Viz Options
+
+  // Map Voices to Globe Points (Live Data)
+  const globePoints = useMemo(() => {
+    return voices.map(v => {
+      const loc = getVoiceLocation(v.id);
+      return {
+        id: v.id,
+        label: v.label,
+        lat: loc.lat,
+        lng: loc.lng,
+        value: v.followers / 10000,
+        category: v.category.toLowerCase(),
+        description: `${v.platform} • ${v.change}`,
+        trend: v.changeType === 'positive' ? 'up' : v.changeType === 'negative' ? 'down' : 'stable' as 'up' | 'down' | 'stable'
+      };
+    });
+  }, [voices]);
+
+  // Viz Options
   const vizOptions = useMemo<{ id: VizMode; icon: string; label?: string }[]>(() => [
     { id: 'bubbles', icon: '⚪' },
     { id: 'treemap', icon: '🔲' },
@@ -303,28 +225,21 @@ export default function Dashboard() {
     { id: 'table', icon: '📋', label: 'Table' },
   ], []);
 
-  // 3D Viz Data Transformation - Layout nodes by category in clusters
+  // 3D Viz Nodes (for AttentionFlowScene)
   const vizNodes = useMemo(() => {
     const nodes: Record<string, { label: string; sub: string; x: number; y: number; color: number; value: number; desc: string }> = {};
-
-    // Group topics by category for cluster layout
-    const categories = ['politics', 'tech', 'media', 'culture'] as const;
     const categoryPositions: Record<string, { baseX: number; baseY: number }> = {
       politics: { baseX: -15, baseY: 8 },
       tech: { baseX: 15, baseY: 8 },
       media: { baseX: -15, baseY: -8 },
       culture: { baseX: 15, baseY: -8 },
     };
-
-    // Track items per category for offset
     const categoryIndex: Record<string, number> = {};
 
-    topicsData.forEach(t => {
+    topics.forEach(t => {
       const catPos = categoryPositions[t.category] || { baseX: 0, baseY: 0 };
       const idx = categoryIndex[t.category] || 0;
       categoryIndex[t.category] = idx + 1;
-
-      // Spread nodes within their cluster area
       const offsetX = (idx % 3) * 6 - 6;
       const offsetY = Math.floor(idx / 3) * 5 - 2.5;
 
@@ -334,44 +249,77 @@ export default function Dashboard() {
         x: catPos.baseX + offsetX,
         y: catPos.baseY + offsetY,
         color: parseInt(categoryColors[t.category].replace('#', '0x')),
-        value: t.value > 100000 ? 8 : Math.max(3, t.value / 20000), // Scale value 3-10
-        desc: `${t.category.charAt(0).toUpperCase() + t.category.slice(1)} topic with ${t.velocity > 0 ? 'rising' : 'declining'} engagement. ${(t.value / 1000).toFixed(0)}K mentions.`
+        value: t.value > 100000 ? 8 : Math.max(3, t.value / 20000),
+        desc: t.description
       };
     });
     return nodes;
-  }, []);
+  }, [topics]);
 
+  // 3D Viz Flows
   const vizFlows = useMemo(() => {
     const flows: Array<{ from: string, to: string, weight: number }> = [];
     const cats = ['politics', 'tech', 'media', 'culture'];
     cats.forEach(cat => {
-      const inCat = topicsData.filter(t => t.category === cat);
+      const inCat = topics.filter(t => t.category === cat);
       for (let i = 0; i < inCat.length - 1; i++) {
-        // Deterministic weight based on ID length
         const weight = (inCat[i].id.length % 3) + 1;
-        flows.push({
-          from: inCat[i].id,
-          to: inCat[i + 1].id,
-          weight
-        });
+        flows.push({ from: inCat[i].id, to: inCat[i + 1].id, weight });
       }
-      // Connect last back to first for a loop
       if (inCat.length > 1) {
         flows.push({ from: inCat[inCat.length - 1].id, to: inCat[0].id, weight: 2 });
       }
     });
     return flows;
-  }, []);
+  }, [topics]);
+
+  // 3D Globe Nodes (for PremiumFlowNetwork)
+  const { flowNodes, flowLinks } = useMemo(() => {
+    // Transform topics into FlowNodes
+    const nodes = topics.map(t => ({
+      id: t.id,
+      label: t.label,
+      type: 'topic' as const,
+      influence: t.value / 200000, // Normalize roughly 0-1
+      momentum: t.velocity / 2 // Normalize roughly -1 to 1
+    }));
+
+    // Generate links based on category relationships
+    const links = [];
+    for (let i = 0; i < nodes.length; i++) {
+      // Link to next node in same category
+      const target = nodes.find((n, idx) => idx > i && topics[idx].category === topics[i].category);
+      if (target) {
+        links.push({
+          source: nodes[i].id,
+          target: target.id,
+          weight: Math.random() * 0.5 + 0.5,
+          sentiment: (nodes[i].momentum || 0)
+        });
+      }
+
+      // Random cross-category links
+      if (Math.random() > 0.7) {
+        const randomTarget = nodes[Math.floor(Math.random() * nodes.length)];
+        if (randomTarget.id !== nodes[i].id) {
+          links.push({
+            source: nodes[i].id,
+            target: randomTarget.id,
+            weight: Math.random() * 0.3,
+            sentiment: 0
+          });
+        }
+      }
+    }
+
+    return { flowNodes: nodes, flowLinks: links };
+  }, [topics]);
 
   return (
     <div className="min-h-screen bg-black text-white premium-grid-bg">
-      {/* Animated gradient mesh background */}
+      <WelcomeModal />
       <div className="animated-gradient-mesh" />
-
-      {/* Main Navigation */}
       <MainNavigation />
-
-      {/* Fixed Bottom Nav for Visualization Modes */}
       <FixedBottomNav
         items={vizOptions.map(opt => ({
           id: opt.id,
@@ -382,295 +330,297 @@ export default function Dashboard() {
         onItemClick={(id) => setVizMode(id as VizMode)}
       />
 
-      {/* Main Content */}
       <div className="pt-24 p-6 pb-24">
-        {/* Trend Bar */}
         <div className="mb-6">
           <TrendBar trends={trendData} />
         </div>
 
-        {/* Main Grid */}
-        <div className="grid grid-cols-12 gap-6">
-          {/* Left Column - KPIs */}
-          <div className="col-span-12 lg:col-span-2">
-            <KPIGrid kpis={kpiData} />
-          </div>
-
-          {/* Center - Visualization */}
-          <div className="col-span-12 lg:col-span-7">
-            <motion.div
-              initial={{ opacity: 0, scale: 0.98 }}
-              animate={{ opacity: 1, scale: 1 }}
-              className="rounded-xl bg-white/[0.02] border border-white/[0.06] p-6"
-            >
-              <div className="flex items-center justify-between mb-4">
-                <div className="flex items-center gap-4">
-                  <h2 className="text-white/70 text-xs font-semibold uppercase tracking-wider">
-                    {vizMode === 'bubbles' && 'Topic Landscape'}
-                    {vizMode === 'treemap' && 'Mindshare Distribution'}
-                    {vizMode === 'stream' && 'Momentum Over Time'}
-                    {vizMode === 'flow' && 'Mindshare Flow'}
-                    {vizMode === '3d' && 'Attention Ecology'}
-                    {vizMode === 'table' && 'Market Overview'}
-                  </h2>
-
-                  {/* Viz Controls */}
-                  <div className="flex items-center gap-2">
-                    {/* Noise toggle */}
-                    <button
-                      onClick={() => setShowNoise(!showNoise)}
-                      className={`px-2 py-0.5 rounded text-[10px] font-medium transition-all border ${showNoise
-                        ? 'bg-purple-500/20 text-purple-400 border-purple-500/30'
-                        : 'text-white/40 border-transparent hover:text-white/60'
-                        }`}
-                      title="Toggle 4D/5D Dimensions"
-                    >
-                      4D/5D
-                    </button>
-
-                    {/* Color mode */}
-                    <div className="flex items-center gap-0.5 p-0.5 rounded bg-white/5">
-                      <button
-                        onClick={() => setColorMode('category')}
-                        className={`px-1.5 py-0.5 rounded text-[9px] font-medium transition-all ${colorMode === 'category' ? 'bg-white/10 text-white' : 'text-white/40'}`}
-                      >
-                        Category
-                      </button>
-                      <button
-                        onClick={() => setColorMode('sentiment')}
-                        className={`px-1.5 py-0.5 rounded text-[9px] font-medium transition-all ${colorMode === 'sentiment' ? 'bg-white/10 text-white' : 'text-white/40'}`}
-                      >
-                        Sentiment
-                      </button>
-                    </div>
-                  </div>
+        <div className="space-y-6">
+          {/* KPI Row */}
+          <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+            {kpiData.map((kpi, i) => (
+              <motion.div
+                key={i}
+                initial={{ opacity: 0, y: 20 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ delay: i * 0.1 }}
+                className="p-4 rounded-xl bg-black/60 backdrop-blur-xl border border-white/[0.08] hover:border-white/15 transition-all"
+              >
+                <div className="flex items-start justify-between mb-2">
+                  <span className="text-white/50 text-xs font-medium uppercase tracking-wider">
+                    {kpi.label}
+                  </span>
                 </div>
-                {hoveredTopic && (
-                  <div className="text-xs text-white/50">
-                    <span className="text-white font-medium">{hoveredTopic.label}</span>
-                    <span className="mx-2">•</span>
-                    <span>{(hoveredTopic.value / 1000).toFixed(0)}K mentions</span>
-                    <span className="mx-2">•</span>
-                    <span className={hoveredTopic.velocity > 0 ? 'text-green-400' : 'text-red-400'}>
-                      {hoveredTopic.velocity > 0 ? '+' : ''}{(hoveredTopic.velocity * 100).toFixed(0)}%
-                    </span>
-                    {showNoise && hoveredTopic.volatility !== undefined && (
-                      <>
-                        <span className="mx-2">•</span>
-                        <span className="text-purple-400">Vol: {(hoveredTopic.volatility * 100).toFixed(0)}%</span>
-                      </>
-                    )}
+                <div className="text-2xl font-bold text-white tabular-nums">
+                  {kpi.value}
+                </div>
+                {kpi.change && (
+                  <div className={`text-xs font-medium mt-1 ${kpi.changeType === 'positive' ? 'text-green-400' :
+                    kpi.changeType === 'negative' ? 'text-red-400' : 'text-white/40'
+                    }`}>
+                    {kpi.changeType === 'positive' && '↑ '}
+                    {kpi.changeType === 'negative' && '↓ '}
+                    {kpi.change}
                   </div>
                 )}
-              </div>
-
-              <div className="flex-1 w-full relative min-h-[500px]">
-                {/* 3D Visualizer */}
-                {vizMode === '3d' && (
-                  <div className="absolute inset-0 z-10">
-                    <AttentionFlowScene nodes={vizNodes} flows={vizFlows} />
-                  </div>
-                )}
-
-                {/* Data Table */}
-                {vizMode === 'table' && (
-                  <div className="absolute inset-0 z-10 p-4">
-                    <DataTable
-                      data={topicsData}
-                      onRowClick={(item) => setDetailTopic(item)}
-                    />
-                  </div>
-                )}
-
-                {/* 2D Visualizations */}
-                {vizMode !== '3d' && vizMode !== 'table' && (
-                  <>
-                    <AnimatePresence mode="wait">
-                      {vizMode === 'bubbles' && (
-                        <motion.div
-                          key="bubbles"
-                          initial={{ opacity: 0 }}
-                          animate={{ opacity: 1 }}
-                          exit={{ opacity: 0 }}
-                          transition={{ duration: 0.3 }}
-                          className="h-full"
-                        >
-                          <PackedBubbleChart
-                            data={topicsData}
-                            onBubbleClick={(node) => setDetailTopic(node)}
-                            onBubbleHover={setHoveredTopic}
-                            showNoise={showNoise}
-                            colorMode={colorMode}
-                          />
-                        </motion.div>
-                      )}
-
-                      {vizMode === 'treemap' && (
-                        <motion.div
-                          key="treemap"
-                          initial={{ opacity: 0 }}
-                          animate={{ opacity: 1 }}
-                          exit={{ opacity: 0 }}
-                          transition={{ duration: 0.3 }}
-                          className="h-full"
-                        >
-                          <TopicTreemap
-                            data={treemapData}
-                            onNodeClick={(node) => setDetailTopic(topicsData.find(t => t.id === node.id) || null)}
-                          />
-                        </motion.div>
-                      )}
-
-                      {vizMode === 'stream' && (
-                        <motion.div
-                          key="stream"
-                          initial={{ opacity: 0 }}
-                          animate={{ opacity: 1 }}
-                          exit={{ opacity: 0 }}
-                          transition={{ duration: 0.3 }}
-                          className="h-full"
-                        >
-                          <MomentumStream
-                            data={streamData}
-                            keys={topicsData.slice(0, 5).map(t => t.id)}
-                            colors={Object.fromEntries(topicsData.map(t => [t.id, categoryColors[t.category] || '#64748b']))}
-                            onAreaClick={(key) => {
-                              const topic = topicsData.find(t => t.id === key);
-                              if (topic) setDetailTopic(topic);
-                            }}
-                          />
-                        </motion.div>
-                      )}
-
-                      {vizMode === 'flow' && (
-                        <motion.div
-                          key="flow"
-                          initial={{ opacity: 0 }}
-                          animate={{ opacity: 1 }}
-                          exit={{ opacity: 0 }}
-                          transition={{ duration: 0.3 }}
-                          className="h-full"
-                        >
-                          <MindshareFlow
-                            nodes={demoFlowNodes}
-                            links={demoFlowLinks}
-                            width={1200}
-                            height={600}
-                          />
-                        </motion.div>
-                      )}
-                    </AnimatePresence>
-                  </>
-                )}
-              </div>
-
-              {/* Legend */}
-              <div className="flex items-center justify-center gap-6 mt-4 text-xs text-white/40">
-                {colorMode === 'category' ? (
-                  <>
-                    <div className="flex items-center gap-1.5">
-                      <div className="w-2 h-2 rounded-full bg-red-500" />
-                      <span>Politics</span>
-                    </div>
-                    <div className="flex items-center gap-1.5">
-                      <div className="w-2 h-2 rounded-full bg-blue-500" />
-                      <span>Tech</span>
-                    </div>
-                    <div className="flex items-center gap-1.5">
-                      <div className="w-2 h-2 rounded-full bg-orange-500" />
-                      <span>Media</span>
-                    </div>
-                    <div className="flex items-center gap-1.5">
-                      <div className="w-2 h-2 rounded-full bg-purple-500" />
-                      <span>Culture</span>
-                    </div>
-                  </>
-                ) : (
-                  <>
-                    <div className="flex items-center gap-1.5">
-                      <div className="w-2 h-2 rounded-full bg-red-500" />
-                      <span>Negative</span>
-                    </div>
-                    <div className="flex items-center gap-1.5">
-                      <div className="w-2 h-2 rounded-full bg-slate-500" />
-                      <span>Neutral</span>
-                    </div>
-                    <div className="flex items-center gap-1.5">
-                      <div className="w-2 h-2 rounded-full bg-green-500" />
-                      <span>Positive</span>
-                    </div>
-                  </>
-                )}
-                {showNoise && vizMode === 'bubbles' && (
-                  <>
-                    <div className="w-px h-3 bg-white/10 mx-2" />
-                    <span className="text-purple-400">〰 = volatile</span>
-                    <span className="text-cyan-400">✦ = fresh</span>
-                  </>
-                )}
-              </div>
-            </motion.div>
-
-            {/* Cluster Attraction Panel (replaces Time Scrubber) */}
-            <div className="mt-4">
-              <ClusterAttractionPanel data={attractionData} />
-            </div>
-
-            {/* Viz mode legend indicator */}
-            <div className="absolute bottom-6 right-6 z-20 text-xs text-white/40 bg-black/40 px-3 py-1.5 rounded-lg">
-              {vizOptions.find(v => v.id === vizMode)?.label || vizMode}
-            </div>
+              </motion.div>
+            ))}
           </div>
 
-          {/* Right Column - Lists */}
-          <div className="col-span-12 lg:col-span-3 space-y-4">
-            {/* Intelligence Feed - Core "who said what" component */}
-            <div className="p-4 rounded-xl bg-white/[0.02] border border-white/[0.06]">
-              <IntelligenceFeed maxItems={4} compact />
+          <div className="grid grid-cols-12 gap-6">
+            {/* Visualization Panel */}
+            <div className="col-span-12 lg:col-span-8">
+              <LiquidGlassCard className="p-6 min-h-[600px]">
+                <div className="flex items-center justify-between mb-4">
+                  <div className="flex items-center gap-4">
+                    <h2 className="text-white/70 text-xs font-semibold uppercase tracking-wider">
+                      {vizMode === 'bubbles' && 'Topic Landscape'}
+                      {vizMode === 'treemap' && 'Mindshare Distribution'}
+                      {vizMode === 'stream' && 'Momentum Over Time'}
+                      {vizMode === 'flow' && 'Mindshare Flow'}
+                      {vizMode === '3d' && 'Attention Ecology'}
+                      {vizMode === 'table' && 'Market Overview'}
+                    </h2>
+                    <div className="flex items-center gap-2">
+                      <LiquidGlassButton
+                        onClick={() => setShowNoise(!showNoise)}
+                        size="sm"
+                        variant={showNoise ? 'primary' : 'ghost'}
+                        enableSpecular
+                      >
+                        4D/5D
+                      </LiquidGlassButton>
+                      <div className="flex items-center gap-1 p-1 rounded-xl bg-black/50 border border-white/[0.04]">
+                        <LiquidGlassButton
+                          onClick={() => setColorMode('category')}
+                          size="sm"
+                          variant={colorMode === 'category' ? 'secondary' : 'ghost'}
+                        >
+                          Category
+                        </LiquidGlassButton>
+                        <LiquidGlassButton
+                          onClick={() => setColorMode('sentiment')}
+                          size="sm"
+                          variant={colorMode === 'sentiment' ? 'secondary' : 'ghost'}
+                        >
+                          Sentiment
+                        </LiquidGlassButton>
+                      </div>
+                    </div>
+                  </div>
+                  {hoveredTopic && (
+                    <div className="text-xs text-white/50">
+                      <span className="text-white font-medium">{hoveredTopic.label}</span>
+                      <span className="mx-2">•</span>
+                      <span>{(hoveredTopic.value / 1000).toFixed(0)}K mentions</span>
+                      <span className="mx-2">•</span>
+                      <span className={hoveredTopic.velocity > 0 ? 'text-green-400' : 'text-red-400'}>
+                        {hoveredTopic.velocity > 0 ? '+' : ''}{(hoveredTopic.velocity * 100).toFixed(0)}%
+                      </span>
+                    </div>
+                  )}
+                </div>
+
+                {/* Row 2: Flow Network & 3D Globe - Equal Height & Liquid Glass */}
+                <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 relative z-10">
+                  {/* Flow Network */}
+                  <LiquidGlassCard className="h-[550px] flex flex-col border-blue-500/20 shadow-[0_0_100px_rgba(59,130,246,0.1)]">
+                    <div className="absolute top-6 left-6 z-20 pointer-events-none">
+                      <h3 className="text-xl font-bold text-white mb-1">Cultural Flow Network</h3>
+                      <p className="text-sm text-white/50">Real-time narrative propagation paths</p>
+                    </div>
+                    <div className="flex-1 w-full h-full">
+                      <PremiumFlowNetwork
+                        nodes={flowNodes}
+                        edges={flowLinks}
+                        width={800} // Responsive width handling handled by component or container
+                        height={550}
+                      />
+                    </div>
+                  </LiquidGlassCard>
+
+                  {/* 3D Globe */}
+                  <LiquidGlassCard className="h-[550px] relative overflow-hidden flex flex-col border-purple-500/20 shadow-[0_0_100px_rgba(139,92,246,0.1)]">
+                    <div className="absolute top-6 left-6 z-20 pointer-events-none">
+                      <h3 className="text-xl font-bold text-white mb-1">Global Influence Map</h3>
+                      <p className="text-sm text-white/50">Live voice activity & stance tracking</p>
+                    </div>
+                    <div className="flex-1 w-full h-full -mt-10"> {/* Negative margin to pull globe up slightly */}
+                      <HolographicGlobe
+                        points={globePoints}
+                        height={600}
+                        className="h-full w-full border-none bg-transparent"
+                        autoRotate={true}
+                      />
+                    </div>
+                  </LiquidGlassCard>
+                </div>
+                <div className="flex-1 w-full relative min-h-[500px]">
+                  {vizMode === '3d' && (
+                    <div className="absolute inset-0 z-10">
+                      <AttentionFlowScene nodes={vizNodes} flows={vizFlows} />
+                    </div>
+                  )}
+
+                  {vizMode === 'table' && (
+                    <div className="absolute inset-0 z-10 p-4">
+                      <DataTable
+                        data={bubbleData}
+                        onRowClick={(item) => setDetailTopic(item)}
+                      />
+                    </div>
+                  )}
+
+                  {vizMode !== '3d' && vizMode !== 'table' && (
+                    <>
+                      <AnimatePresence mode="wait">
+                        {vizMode === 'bubbles' && (
+                          <motion.div
+                            key="bubbles"
+                            initial={{ opacity: 0 }}
+                            animate={{ opacity: 1 }}
+                            exit={{ opacity: 0 }}
+                            transition={{ duration: 0.3 }}
+                            className="h-full"
+                          >
+                            <TopicBubbleField
+                              data={bubbleData.map(d => ({
+                                ...d,
+                                mentions: d.value,
+                                category: d.category as 'politics' | 'tech' | 'culture' | 'media' | 'social'
+                              }))}
+                              width={800}
+                              height={500}
+                              onTopicClick={(topic) => {
+                                const original = bubbleData.find(t => t.id === topic.id);
+                                if (original) setDetailTopic(original);
+                              }}
+                            />
+                          </motion.div>
+                        )}
+                        {vizMode === 'treemap' && (
+                          <motion.div
+                            key="treemap"
+                            initial={{ opacity: 0 }}
+                            animate={{ opacity: 1 }}
+                            exit={{ opacity: 0 }}
+                            transition={{ duration: 0.3 }}
+                            className="h-full"
+                          >
+                            <TopicTreemap
+                              data={treemapData}
+                              onNodeClick={(node) => setDetailTopic(bubbleData.find(t => t.id === node.id) || null)}
+                            />
+                          </motion.div>
+                        )}
+                        {vizMode === 'stream' && (
+                          <motion.div
+                            key="stream"
+                            initial={{ opacity: 0 }}
+                            animate={{ opacity: 1 }}
+                            exit={{ opacity: 0 }}
+                            transition={{ duration: 0.3 }}
+                            className="h-full"
+                          >
+                            <PremiumMomentumTimeline
+                              series={generateDemoTimelineData()}
+                              events={demoTimelineEvents}
+                              width={1000}
+                              height={350}
+                            />
+                          </motion.div>
+                        )}
+                        {vizMode === 'flow' && (
+                          <motion.div
+                            key="flow"
+                            initial={{ opacity: 0 }}
+                            animate={{ opacity: 1 }}
+                            exit={{ opacity: 0 }}
+                            transition={{ duration: 0.3 }}
+                            className="h-full"
+                          >
+                            <PremiumFlowNetwork
+                              nodes={demoFlowNodes}
+                              edges={demoFlowEdges}
+                              width={1000}
+                              height={550}
+                            />
+                          </motion.div>
+                        )}
+                      </AnimatePresence>
+                    </>
+                  )}
+                </div>
+
+                <div className="flex items-center justify-center gap-6 mt-4 text-xs text-white/40">
+                  {colorMode === 'category' ? (
+                    <>
+                      <div className="flex items-center gap-1.5"><div className="w-2 h-2 rounded-full bg-red-500" /><span>Politics</span></div>
+                      <div className="flex items-center gap-1.5"><div className="w-2 h-2 rounded-full bg-blue-500" /><span>Tech</span></div>
+                      <div className="flex items-center gap-1.5"><div className="w-2 h-2 rounded-full bg-orange-500" /><span>Media</span></div>
+                      <div className="flex items-center gap-1.5"><div className="w-2 h-2 rounded-full bg-purple-500" /><span>Culture</span></div>
+                    </>
+                  ) : (
+                    <>
+                      <div className="flex items-center gap-1.5"><div className="w-2 h-2 rounded-full bg-red-500" /><span>Negative</span></div>
+                      <div className="flex items-center gap-1.5"><div className="w-2 h-2 rounded-full bg-slate-500" /><span>Neutral</span></div>
+                      <div className="flex items-center gap-1.5"><div className="w-2 h-2 rounded-full bg-green-500" /><span>Positive</span></div>
+                    </>
+                  )}
+                </div>
+              </LiquidGlassCard>
+              <div className="mt-4"><ClusterAttractionPanel data={attractionData} /></div>
+              <div className="absolute bottom-6 right-6 z-20 text-xs text-white/40 bg-black/40 px-3 py-1.5 rounded-lg">
+                {vizOptions.find(v => v.id === vizMode)?.label || vizMode}
+              </div>
             </div>
 
-            <RankedList
-              title="Trending Topics"
-              items={rankedTopics}
-              maxItems={5}
-              onItemClick={(item) => {
-                const topic = topicsData.find(t => t.id === item.id);
-                if (topic) setDetailTopic(topic);
-              }}
-            />
+            {/* Right Column */}
+            <div className="col-span-12 lg:col-span-3 space-y-4">
+              <div className="p-4 rounded-xl bg-white/[0.02] border border-white/[0.06]">
+                <IntelligenceFeed maxItems={4} compact />
+              </div>
 
-            <RankedList
-              title="Top Voices"
-              items={voicesData}
-              maxItems={4}
-            />
+              <RankedList
+                title="Trending Topics"
+                items={rankedTopics}
+                maxItems={5}
+                onItemClick={(item) => {
+                  const topic = bubbleData.find(t => t.id === item.id);
+                  if (topic) setDetailTopic(topic);
+                }}
+              />
 
-            <ActivityFeed events={events} maxEvents={4} />
+              <RankedList
+                title="Top Voices"
+                items={rankedVoices}
+                maxItems={4}
+              />
+
+              <ActivityFeed events={events.map(e => ({
+                id: e.id,
+                type: e.type as 'surge' | 'emergence' | 'split' | 'merge' | 'mention',
+                description: e.description,
+                timestamp: e.timestamp,
+                user: 'System'
+              }))} maxEvents={4} />
+            </div>
           </div>
         </div>
-      </div>
 
-      {/* Topic Detail Modal */}
-      <TopicDetailModal
-        topic={detailTopic}
-        onClose={() => setDetailTopic(null)}
-        relatedVoices={detailTopic ? getRelatedVoices(detailTopic.id) : []}
-      />
+        <TopicDetailModal
+          topic={detailTopic}
+          onClose={() => setDetailTopic(null)}
+          relatedVoices={detailTopic ? getRelatedVoices(detailTopic.id) : []}
+        />
 
-      {/* Footer Stats */}
-      <div className="fixed bottom-4 left-6 text-[10px] font-mono text-white/30 flex items-center gap-3">
-        <span>Topics: {topicsData.length}</span>
-        <span>•</span>
-        <span>Voices: {voicesData.length}</span>
-        <span>•</span>
-        <span>Events: {events.length}</span>
-        {showNoise && (
-          <>
-            <span>•</span>
-            <span className="text-purple-400/50">4D: Volatility</span>
-            <span className="text-cyan-400/50">5D: Freshness</span>
-          </>
-        )}
+        <div className="fixed bottom-4 left-6 text-[10px] font-mono text-white/30 flex items-center gap-3">
+          <span>Topics: {topics.length}</span>
+          <span>•</span>
+          <span>Voices: {voices.length}</span>
+          <span>•</span>
+          <span>Events: {events.length}</span>
+        </div>
       </div>
     </div>
   );

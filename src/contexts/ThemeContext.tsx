@@ -13,17 +13,16 @@ interface ThemeContextType {
 const ThemeContext = createContext<ThemeContextType | undefined>(undefined);
 
 export function ThemeProvider({ children }: { children: ReactNode }) {
-    const [theme, setThemeState] = useState<Theme>('dark');
+    const [theme, setThemeState] = useState<Theme>(() => {
+        if (typeof window === 'undefined') return 'dark';
 
-    useEffect(() => {
-        // Check for saved theme preference
-        const savedTheme = localStorage.getItem('cm360-theme') as Theme;
-        if (savedTheme) {
-            setThemeState(savedTheme);
-        } else if (window.matchMedia('(prefers-color-scheme: light)').matches) {
-            setThemeState('light');
+        const savedTheme = localStorage.getItem('cm360-theme') as Theme | null;
+        if (savedTheme === 'dark' || savedTheme === 'light') {
+            return savedTheme;
         }
-    }, []);
+
+        return window.matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark';
+    });
 
     useEffect(() => {
         // Apply theme to document

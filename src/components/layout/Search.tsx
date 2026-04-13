@@ -2,11 +2,35 @@
 
 import { useState, useEffect, useRef } from 'react';
 import Link from 'next/link';
+import type { Route } from 'next';
+import { useRouter } from 'next/navigation';
 import { motion, AnimatePresence } from 'framer-motion';
+
+// Mock Data for Search
+const MOCK_DATA = {
+    voices: [
+        { id: 'candace', label: 'Candace Owens', subtext: 'Commentator • 212K Reach', url: '/profile/candace', type: 'voice' },
+        { id: 'tucker', label: 'Tucker Carlson', subtext: 'Commentator • 198K Reach', url: '/profile/tucker', type: 'voice' },
+        { id: 'rogan', label: 'Joe Rogan', subtext: 'Influencer • 156K Reach', url: '/profile/rogan', type: 'voice' },
+        { id: 'shapiro', label: 'Ben Shapiro', subtext: 'Commentator • 138K Reach', url: '/profile/shapiro', type: 'voice' },
+        { id: 'musk', label: 'Elon Musk', subtext: 'Influencer • 320K Reach', url: '/profile/musk', type: 'voice' },
+    ],
+    topics: [
+        { id: 'immigration', label: 'Immigration', subtext: 'High Activity • Trending', url: '/topics/immigration', type: 'topic' },
+        { id: 'ai', label: 'AI Safety', subtext: 'Emerging • Tech', url: '/topics/ai', type: 'topic' },
+        { id: 'ukraine', label: 'Ukraine Aid', subtext: 'Controversial • Politics', url: '/topics/ukraine', type: 'topic' },
+        { id: 'crypto', label: 'Crypto Regulation', subtext: 'Finance • Policy', url: '/topics/crypto', type: 'topic' },
+    ],
+    pages: [
+        { id: 'dashboard', label: 'Dashboard', subtext: 'Main Overview', url: '/dashboard', type: 'page' },
+        { id: 'voices', label: 'Voices Leaderboard', subtext: 'All Voices', url: '/voices', type: 'page' },
+        { id: 'ai-insights', label: 'AI Insights', subtext: 'Predictions & Analysis', url: '/ai-insights', type: 'page' },
+    ]
+};
 
 interface SearchResult {
     id: string;
-    type: 'voice' | 'topic';
+    type: string;
     label: string;
     subtext: string;
     url: string;
@@ -16,8 +40,10 @@ export function Search() {
     const [query, setQuery] = useState('');
     const [results, setResults] = useState<SearchResult[]>([]);
     const [isOpen, setIsOpen] = useState(false);
-    const [loading, setLoading] = useState(false);
+    const [selectedIndex, setSelectedIndex] = useState(-1);
     const containerRef = useRef<HTMLDivElement>(null);
+    const inputRef = useRef<HTMLInputElement>(null);
+    const router = useRouter();
 
     // Close on click outside
     useEffect(() => {
@@ -30,83 +56,149 @@ export function Search() {
         return () => document.removeEventListener('mousedown', handleClickOutside);
     }, []);
 
-    const handleSearch = async (value: string) => {
+    // Keyboard shortcut to focus
+    useEffect(() => {
+        const handleKeyDown = (e: KeyboardEvent) => {
+            if ((e.metaKey || e.ctrlKey) && e.key === 'k') {
+                e.preventDefault();
+                inputRef.current?.focus();
+            }
+            if (e.key === 'Escape') {
+                setIsOpen(false);
+                inputRef.current?.blur();
+            }
+        };
+        window.addEventListener('keydown', handleKeyDown);
+        return () => window.removeEventListener('keydown', handleKeyDown);
+    }, []);
+
+    const handleSearch = (value: string) => {
         setQuery(value);
+        setSelectedIndex(-1);
+
         if (value.length < 2) {
             setResults([]);
             setIsOpen(false);
             return;
         }
 
-        setLoading(true);
         setIsOpen(true);
-        try {
-            const res = await fetch(`/api/search?q=${encodeURIComponent(value)}`);
-            if (res.ok) {
-                const data = await res.json();
-                setResults(data.results);
+        const lowerQuery = value.toLowerCase();
+
+        const filteredVoices = MOCK_DATA.voices.filter(item =>
+            item.label.toLowerCase().includes(lowerQuery) || item.subtext.toLowerCase().includes(lowerQuery)
+        );
+        const filteredTopics = MOCK_DATA.topics.filter(item =>
+            item.label.toLowerCase().includes(lowerQuery)
+        );
+        const filteredPages = MOCK_DATA.pages.filter(item =>
+            item.label.toLowerCase().includes(lowerQuery)
+        );
+
+        setResults([...filteredPages, ...filteredVoices, ...filteredTopics]);
+    };
+
+    const handleKeyDown = (e: React.KeyboardEvent) => {
+        if (!isOpen) return;
+
+        if (e.key === 'ArrowDown') {
+            e.preventDefault();
+            setSelectedIndex(prev => (prev < results.length - 1 ? prev + 1 : prev));
+        } else if (e.key === 'ArrowUp') {
+            e.preventDefault();
+            setSelectedIndex(prev => (prev > 0 ? prev - 1 : prev));
+        } else if (e.key === 'Enter') {
+            e.preventDefault();
+            if (selectedIndex >= 0 && results[selectedIndex]) {
+                router.push(results[selectedIndex].url as Route);
+                setIsOpen(false);
+                setQuery('');
             }
-        } catch (error) {
-            console.error('Search error:', error);
-        } finally {
-            setLoading(false);
         }
     };
 
     return (
         <div ref={containerRef} className="relative z-50">
-            <div className={`flex items-center bg-white/5 border transition-all rounded-full px-3 py-1.5 w-64 ${isOpen ? 'bg-white/10 border-blue-500/50' : 'border-white/10 focus-within:bg-white/10 focus-within:border-blue-500/50'}`}>
-                <svg className={`w-4 h-4 mr-2 transition-colors ${loading ? 'text-blue-400 animate-spin' : 'text-white/40'}`} fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    {loading ? (
-                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
-                    ) : (
-                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
-                    )}
-                </svg>
+            <motion.div
+                className={`relative flex items-center bg-white/5 border transition-all rounded-full px-4 py-2 ${isOpen ? 'bg-white/10 border-blue-500/50 w-72' : 'border-white/10 focus-within:bg-white/10 focus-within:border-blue-500/50 w-64 focus-within:w-72'
+                    }`}
+                layout
+            >
+                <div className="mr-3 text-white/40">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+                        <path d="M21 21L15 15M17 10C17 13.866 13.866 17 10 17C6.13401 17 3 13.866 3 10C3 6.13401 6.13401 3 10 3C13.866 3 17 6.13401 17 10Z" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
+                    </svg>
+                </div>
                 <input
+                    ref={inputRef}
                     type="text"
                     value={query}
-                    placeholder="Search voices, topics..."
+                    placeholder="Search..."
                     className="bg-transparent border-none text-sm text-white placeholder:text-white/30 focus:outline-none w-full"
                     onChange={(e) => handleSearch(e.target.value)}
+                    onKeyDown={handleKeyDown}
                     onFocus={() => { if (query.length >= 2) setIsOpen(true); }}
                 />
-            </div>
+                <div className="hidden md:flex items-center gap-1 ml-2">
+                    <span className="text-[10px] bg-white/10 text-white/40 px-1.5 py-0.5 rounded border border-white/5">⌘K</span>
+                </div>
+            </motion.div>
 
             <AnimatePresence>
-                {isOpen && (results.length > 0 || loading) && (
+                {isOpen && (results.length > 0 || query.length >= 2) && (
                     <motion.div
-                        initial={{ opacity: 0, y: 10 }}
-                        animate={{ opacity: 1, y: 0 }}
-                        exit={{ opacity: 0, y: 10 }}
-                        className="absolute top-full left-0 right-0 mt-2 bg-black/90 backdrop-blur-xl border border-white/10 rounded-xl overflow-hidden shadow-2xl"
+                        initial={{ opacity: 0, y: 10, scale: 0.95 }}
+                        animate={{ opacity: 1, y: 0, scale: 1 }}
+                        exit={{ opacity: 0, y: 10, scale: 0.95 }}
+                        transition={{ duration: 0.2 }}
+                        className="absolute top-full left-0 mt-3 w-80 bg-[#0a0a0a]/95 backdrop-blur-2xl border border-white/10 rounded-xl overflow-hidden shadow-[0_20px_50px_rgba(0,0,0,0.5)] flex flex-col"
                     >
-                        <div className="max-h-[300px] overflow-y-auto py-2">
-                            {results.length > 0 ? (
-                                results.map((result) => (
+                        {results.length > 0 ? (
+                            <div className="py-2 max-h-[400px] overflow-y-auto custom-scrollbar">
+                                {results.map((result, index) => (
                                     <Link
-                                        key={result.id}
-                                        href={result.url}
-                                        onClick={() => setIsOpen(false)}
-                                        className="flex items-center gap-3 px-4 py-3 hover:bg-white/10 transition-colors group"
+                                        key={`${result.type}-${result.id}`}
+                                        href={result.url as Route}
+                                        onClick={() => {
+                                            setIsOpen(false);
+                                            setQuery('');
+                                        }}
+                                        className={`flex items-center gap-3 px-4 py-3 transition-colors ${index === selectedIndex ? 'bg-white/10' : 'hover:bg-white/5'
+                                            }`}
+                                        onMouseEnter={() => setSelectedIndex(index)}
                                     >
-                                        <div className={`w-8 h-8 rounded-full flex items-center justify-center text-xs font-bold ${result.type === 'voice' ? 'bg-blue-500/20 text-blue-400' : 'bg-purple-500/20 text-purple-400'
+                                        <div className={`w-8 h-8 rounded-lg flex items-center justify-center text-sm font-bold shadow-lg ${result.type === 'voice' ? 'bg-indigo-500/20 text-indigo-400 border border-indigo-500/30' :
+                                            result.type === 'topic' ? 'bg-emerald-500/20 text-emerald-400 border border-emerald-500/30' :
+                                                'bg-white/10 text-white/60 border border-white/10'
                                             }`}>
-                                            {result.type === 'voice' ? 'V' : 'T'}
+                                            {result.type === 'voice' ? '👤' : result.type === 'topic' ? '#️⃣' : '📄'}
                                         </div>
                                         <div className="flex-1 min-w-0">
-                                            <div className="text-sm text-white group-hover:text-blue-400 transition-colors font-medium truncate">
+                                            <div className="text-sm font-medium text-white truncate">
                                                 {result.label}
                                             </div>
                                             <div className="text-xs text-white/40 truncate">
                                                 {result.subtext}
                                             </div>
                                         </div>
+                                        {index === selectedIndex && (
+                                            <div className="text-white/20 text-xs">
+                                                ↵
+                                            </div>
+                                        )}
                                     </Link>
-                                ))
-                            ) : (
-                                !loading && <div className="px-4 py-3 text-sm text-white/40 text-center">No results found</div>
-                            )}
+                                ))}
+                            </div>
+                        ) : (
+                            <div className="p-8 text-center text-white/30">
+                                <div className="mb-2 text-2xl">🔍</div>
+                                <div className="text-xs">No results found for &quot;{query}&quot;</div>
+                            </div>
+                        )}
+
+                        <div className="px-3 py-2 bg-white/[0.02] border-t border-white/5 text-[10px] text-white/20 flex justify-between">
+                            <span>Search voices, topics, pages</span>
+                            <span>Esc to close</span>
                         </div>
                     </motion.div>
                 )}

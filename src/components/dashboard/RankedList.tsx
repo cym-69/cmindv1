@@ -37,13 +37,27 @@ export function RankedList({
                 </h3>
             </div>
 
-            <div className="divide-y divide-white/[0.04]">
+            <motion.div
+                className="divide-y divide-white/[0.04]"
+                variants={{
+                    hidden: { opacity: 0 },
+                    show: {
+                        opacity: 1,
+                        transition: {
+                            staggerChildren: 0.05
+                        }
+                    }
+                }}
+                initial="hidden"
+                animate="show"
+            >
                 {displayItems.map((item, index) => (
                     <motion.div
                         key={item.id}
-                        initial={{ opacity: 0, x: -10 }}
-                        animate={{ opacity: 1, x: 0 }}
-                        transition={{ delay: index * 0.05 }}
+                        variants={{
+                            hidden: { opacity: 0, x: -10 },
+                            show: { opacity: 1, x: 0 }
+                        }}
                         onClick={() => onItemClick?.(item)}
                         className="px-4 py-3 flex items-center gap-3 hover:bg-white/[0.03] transition-colors cursor-pointer group"
                     >
@@ -77,8 +91,8 @@ export function RankedList({
                             </div>
                             {item.change && (
                                 <div className={`text-xs font-mono ${item.changeType === 'positive' ? 'text-green-400' :
-                                        item.changeType === 'negative' ? 'text-red-400' :
-                                            'text-white/40'
+                                    item.changeType === 'negative' ? 'text-red-400' :
+                                        'text-white/40'
                                     }`}>
                                     {item.change}
                                 </div>
@@ -86,7 +100,7 @@ export function RankedList({
                         </div>
                     </motion.div>
                 ))}
-            </div>
+            </motion.div>
 
             {items.length > maxItems && (
                 <div className="px-4 py-2 border-t border-white/[0.06]">

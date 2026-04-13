@@ -8,7 +8,11 @@ import { THEME, NODES } from './data';
 const GRID_WIDTH = 50;
 const GRID_DEPTH = 30;
 const SPACING = 1.8;
-const HEX_COUNT = Math.floor((GRID_WIDTH / SPACING) * (GRID_DEPTH / SPACING));
+
+function deterministicHeight(x: number, z: number) {
+    const seed = Math.sin(x * 12.9898 + z * 78.233) * 43758.5453123;
+    return 0.2 + (seed - Math.floor(seed)) * 0.5;
+}
 
 export function HexFloor() {
     const meshRef = useRef<THREE.InstancedMesh>(null);
@@ -23,7 +27,7 @@ export function HexFloor() {
                 data.push({
                     x: x + xOffset,
                     z,
-                    baseH: 0.2 + Math.random() * 0.5
+                    baseH: deterministicHeight(x + xOffset, z),
                 });
             }
         }

@@ -40,4 +40,14 @@ yarn-error.log*
 *.tsbuildinfo
 next-env.d.ts
 pnpm-debug.log*
->>>>>>> 3f79c0b597c8876d28da63395d5deb061f6818f9
+
+# Agent architecture
+/.tmp/
+credentials.json
+token.json
+
+# Local agent/workspace artifacts
+/.agent/
+/.omx/
+/Kimi_Agent_CultMinds 360 Animated UI/
+/ts-errors.txt

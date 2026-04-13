@@ -1,27 +1,33 @@
 'use client';
 
 import Link from 'next/link';
+import type { Route } from 'next';
 import { usePathname } from 'next/navigation';
 import { motion, AnimatePresence } from 'framer-motion';
 import { useState } from 'react';
 import { Search } from './Search';
+import { SettingsModal } from '../ui/SettingsModal';
 
-const navLinks = [
-    { href: '/dashboard', label: 'Dashboard', icon: '◉' },
-    { href: '/topics', label: 'Topics', icon: '◎' },
-    { href: '/voices', label: 'Voices', icon: '◈' },
-    { href: '/narratives', label: 'Narratives', icon: '◇' },
-    { href: '/stance', label: 'Stance Engine', icon: '⚡' },
-    { href: '/regions', label: 'Regions', icon: '◆' },
-    { href: '/trends', label: 'Trends', icon: '△' },
+const navLinks: { href: Route; label: string; icon: string }[] = [
+    { href: '/dashboard' as Route, label: 'Dashboard', icon: '◉' },
+    { href: '/topics' as Route, label: 'Topics', icon: '◎' },
+    { href: '/voices' as Route, label: 'Voices', icon: '◈' },
+    { href: '/alerts' as Route, label: 'Alerts', icon: '🔔' },
+    { href: '/reports' as Route, label: 'Reports', icon: '📊' },
+    { href: '/ai-insights' as Route, label: 'AI Insights', icon: '🔮' },
+    { href: '/influencers' as Route, label: 'Influencers', icon: '🕸️' },
+    { href: '/team' as Route, label: 'Team', icon: '👥' },
 ];
 
 export function MainNavigation() {
     const pathname = usePathname();
     const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+    const [settingsOpen, setSettingsOpen] = useState(false);
 
     return (
         <>
+            <SettingsModal isOpen={settingsOpen} onClose={() => setSettingsOpen(false)} />
+
             {/* Desktop Navigation */}
             <nav className="fixed top-0 left-0 right-0 z-50 hidden md:block">
                 <div className="mx-4 mt-4">
@@ -85,11 +91,17 @@ export function MainNavigation() {
                                     <span className="text-xs text-yellow-500 font-medium tracking-wide">SIMULATION MODE</span>
                                 </div>
 
-                                {/* Live indicator */}
-                                <div className="flex items-center gap-2 px-3 py-1.5 bg-green-500/10 border border-green-500/20 rounded-full">
-                                    <div className="w-2 h-2 rounded-full bg-green-500 animate-pulse" />
-                                    <span className="text-xs text-green-400 font-medium">Live</span>
-                                </div>
+                                {/* Settings Button */}
+                                <button
+                                    onClick={() => setSettingsOpen(true)}
+                                    className="p-2 text-white/50 hover:text-white hover:bg-white/10 rounded-full transition-all"
+                                    title="Settings"
+                                >
+                                    <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z" />
+                                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
+                                    </svg>
+                                </button>
 
                                 {/* Profile */}
                                 <button className="w-8 h-8 rounded-full bg-gradient-to-br from-violet-500 to-cyan-500 flex items-center justify-center text-white text-sm font-bold shadow-lg shadow-purple-500/20">

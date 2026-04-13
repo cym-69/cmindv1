@@ -4,6 +4,7 @@ import { useRef } from 'react';
 import Link from 'next/link';
 import { motion, useScroll, useTransform, useInView } from 'framer-motion';
 import { MainNavigation } from '@/components/layout/MainNavigation';
+import { LiquidGlassButton, LiquidGlassCard } from '@/components/animated';
 
 // --- Visual Components ---
 
@@ -87,13 +88,15 @@ function FeatureCard({
             initial={{ opacity: 0, y: 30 }}
             animate={isInView ? { opacity: 1, y: 0 } : {}}
             transition={{ duration: 0.5, delay }}
-            className="group p-6 rounded-2xl bg-white/5 border border-white/10 hover:border-blue-500/30 hover:bg-white/[0.07] backdrop-blur-md transition-all duration-300 h-full flex flex-col"
+            className="h-full"
         >
-            <div className="w-12 h-12 rounded-xl bg-blue-500/10 flex items-center justify-center text-2xl mb-4 group-hover:scale-110 transition-transform duration-300">
-                {icon}
-            </div>
-            <h3 className="text-white text-lg font-bold mb-2 tracking-tight">{title}</h3>
-            <p className="text-white/50 text-sm leading-relaxed flex-grow">{description}</p>
+            <LiquidGlassCard className="h-full p-6 group" enableMouseGlow>
+                <div className="w-12 h-12 rounded-xl bg-blue-500/10 flex items-center justify-center text-2xl mb-4 group-hover:scale-110 transition-transform duration-300 shadow-[0_0_15px_rgba(59,130,246,0.1)]">
+                    {icon}
+                </div>
+                <h3 className="text-white text-lg font-bold mb-2 tracking-tight group-hover:text-blue-300 transition-colors">{title}</h3>
+                <p className="text-white/50 text-sm leading-relaxed flex-grow group-hover:text-white/70 transition-colors">{description}</p>
+            </LiquidGlassCard>
         </motion.div>
     );
 }
@@ -153,20 +156,26 @@ export default function LandingPage() {
                         </p>
 
                         <div className="flex flex-col sm:flex-row items-center justify-center gap-4 mt-8">
-                            <Link
-                                href="/dashboard"
-                                className="group relative px-8 py-4 bg-white text-black rounded-full font-bold text-lg hover:bg-gray-100 transition-all flex items-center gap-2"
-                            >
-                                Enter Platform
-                                <svg className="w-5 h-5 group-hover:translate-x-1 transition-transform" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M13 7l5 5m0 0l-5 5m5-5H6" />
-                                </svg>
+                            <Link href="/dashboard">
+                                <LiquidGlassButton
+                                    variant="primary"
+                                    size="lg"
+                                    className="rounded-full px-8 text-lg"
+                                >
+                                    Enter Platform
+                                    <svg className="w-5 h-5 ml-2 group-hover:translate-x-1 transition-transform" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M13 7l5 5m0 0l-5 5m5-5H6" />
+                                    </svg>
+                                </LiquidGlassButton>
                             </Link>
-                            <Link
-                                href="/stance"
-                                className="px-8 py-4 rounded-full border border-violet-500/30 text-white font-medium bg-gradient-to-r from-violet-500/10 to-blue-500/10 hover:from-violet-500/20 hover:to-blue-500/20 transition-all backdrop-blur-sm shadow-lg shadow-violet-500/10 hover:shadow-violet-500/20"
-                            >
-                                Explore Stance Engine
+                            <Link href="/stance">
+                                <LiquidGlassButton
+                                    variant="ghost"
+                                    size="lg"
+                                    className="rounded-full px-8 text-lg border-violet-500/30 bg-violet-500/10 hover:bg-violet-500/20"
+                                >
+                                    Explore Stance Engine
+                                </LiquidGlassButton>
                             </Link>
                         </div>
                     </motion.div>
@@ -251,11 +260,15 @@ export default function LandingPage() {
                         <p className="text-white/50 text-xl">
                             Join the intelligence platform defining the future of cultural analysis.
                         </p>
-                        <Link
-                            href="/dashboard"
-                            className="inline-block px-10 py-5 bg-blue-600 text-white rounded-full font-bold text-xl hover:bg-blue-500 hover:scale-105 transition-all shadow-lg shadow-blue-900/20"
-                        >
-                            Get Started Now
+                        <Link href="/dashboard">
+                            <LiquidGlassButton
+                                variant="primary"
+                                size="xl"
+                                className="rounded-full px-10 text-xl shadow-[0_0_40px_rgba(37,99,235,0.3)] hover:shadow-[0_0_60px_rgba(37,99,235,0.5)]"
+                                enableRipple
+                            >
+                                Get Started Now
+                            </LiquidGlassButton>
                         </Link>
                     </div>
 

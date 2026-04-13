@@ -5,6 +5,45 @@
 
 @import "tailwindcss";
 
+/* @property for animated CSS variables */
+@property --angle {
+  syntax: '<angle>';
+  initial-value: 0deg;
+  inherits: false;
+}
+
+/* Rainbow border rotation animation */
+@keyframes rotate-rainbow {
+  from {
+    --angle: 0deg;
+  }
+
+  to {
+    --angle: 360deg;
+  }
+}
+
+/* Rainbow border utility */
+.rainbow-border {
+  background: conic-gradient(from var(--angle), #ff0080, #ff8c00, #40e0d0, #00bfff, #9b59b6, #ff0080);
+  animation: rotate-rainbow 3s linear infinite;
+}
+
+/* Glassmorphism with TRUE BLACK base */
+.glass-black {
+  background: rgba(0, 0, 0, 0.7);
+  backdrop-filter: blur(20px) saturate(1.5);
+  -webkit-backdrop-filter: blur(20px) saturate(1.5);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+.glass-black-subtle {
+  background: rgba(0, 0, 0, 0.5);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  border: 1px solid rgba(255, 255, 255, 0.05);
+}
+
 /* ================================================================
    DESIGN TOKENS
    ================================================================ */
@@ -16,12 +55,24 @@
   --void-grid: rgba(255, 255, 255, 0.015);
 
   /* Metallic Glass - Premium card surfaces */
-  --glass-bg: rgba(15, 15, 25, 0.4);
-  --glass-bg-hover: rgba(25, 25, 40, 0.5);
+  --glass-bg: rgba(0, 0, 0, 0.75);
+  --glass-bg-hover: rgba(0, 0, 0, 0.85);
   --glass-border: rgba(255, 255, 255, 0.08);
   --glass-border-hover: rgba(255, 255, 255, 0.15);
-  --glass-glow: rgba(100, 150, 255, 0.08);
+  --glass-glow: rgba(255, 255, 255, 0.03);
   --glass-blur: 20px;
+
+  /* Blur scale (Liquid Glass) */
+  --blur-sm: 8px;
+  --blur-md: 16px;
+  --blur-lg: 32px;
+  --blur-xl: 64px;
+
+  /* Specular highlight gradient */
+  --specular-gradient: linear-gradient(135deg,
+      rgba(255, 255, 255, 0.12) 0%,
+      rgba(255, 255, 255, 0.02) 50%,
+      rgba(255, 255, 255, 0) 100%);
 
   /* Metallic Gradients */
   --metallic-shine: linear-gradient(135deg,

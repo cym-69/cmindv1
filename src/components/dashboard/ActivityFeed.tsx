@@ -1,6 +1,7 @@
 'use client';
 
 import { motion } from 'framer-motion';
+import { useState, useEffect } from 'react';
 
 interface ActivityEvent {
     id: string;
@@ -34,8 +35,15 @@ const eventColors: Record<string, string> = {
 export function ActivityFeed({ events, maxEvents = 10 }: ActivityFeedProps) {
     const displayEvents = events.slice(0, maxEvents);
 
+    const [now, setNow] = useState(() => Date.now());
+
+    useEffect(() => {
+        const interval = setInterval(() => setNow(Date.now()), 60000); // Update every minute
+        return () => clearInterval(interval);
+    }, []);
+
     const getTimeAgo = (timestamp: number) => {
-        const seconds = Math.floor((Date.now() - timestamp) / 1000);
+        const seconds = Math.floor((now - timestamp) / 1000);
         if (seconds < 60) return `${seconds}s`;
         const minutes = Math.floor(seconds / 60);
         if (minutes < 60) return `${minutes}m`;
@@ -61,13 +69,27 @@ export function ActivityFeed({ events, maxEvents = 10 }: ActivityFeedProps) {
                         No recent activity
                     </div>
                 ) : (
-                    <div className="divide-y divide-white/[0.04]">
-                        {displayEvents.map((event, index) => (
+                    <motion.div
+                        className="divide-y divide-white/[0.04]"
+                        variants={{
+                            hidden: { opacity: 0 },
+                            show: {
+                                opacity: 1,
+                                transition: {
+                                    staggerChildren: 0.05
+                                }
+                            }
+                        }}
+                        initial="hidden"
+                        animate="show"
+                    >
+                        {displayEvents.map((event) => (
                             <motion.div
                                 key={event.id}
-                                initial={{ opacity: 0, y: -5 }}
-                                animate={{ opacity: 1, y: 0 }}
-                                transition={{ delay: index * 0.03 }}
+                                variants={{
+                                    hidden: { opacity: 0, y: -5 },
+                                    show: { opacity: 1, y: 0 }
+                                }}
                                 className={`px-4 py-3 hover:bg-white/[0.02] transition-colors border-l-2 ${eventColors[event.type] || 'border-white/10'}`}
                             >
                                 <div className="flex items-center gap-2 mb-1">
@@ -84,7 +106,7 @@ export function ActivityFeed({ events, maxEvents = 10 }: ActivityFeedProps) {
                                 </p>
                             </motion.div>
                         ))}
-                    </div>
+                    </motion.div>
                 )}
             </div>
         </div>

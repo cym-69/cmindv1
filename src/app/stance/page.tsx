@@ -10,15 +10,18 @@
  * - Stance Ring indicators
  */
 
-import React, { useEffect, useState } from 'react';
+import React, { useEffect } from 'react';
 import { useStanceStore } from '@/lib/stanceStore';
 import { VoiceStanceCard, VoiceCompareView, TopicRadarView } from '@/components/stance';
 import GlobeViz from '@/components/visualizations/GlobeViz';
 import { MainNavigation } from '@/components/layout/MainNavigation';
 import { PageHeader } from '@/components/ui/PremiumComponents';
+import { StanceFlipGrid, StanceFlipList } from '@/components/stance/StanceFlipCard';
+import { StanceFlipFilters } from '@/components/stance/StanceFlipFilters';
+import { stanceFlips, getRecentFlips } from '@/lib/mockData';
+import { LiquidGlassButton, LiquidGlassCard, LiquidGlassStatCard } from '@/components/animated';
 
 export default function StanceDemoPage() {
-    const [mounted, setMounted] = useState(false);
     const {
         loadDemoData,
         dataLoaded,
@@ -34,15 +37,13 @@ export default function StanceDemoPage() {
         setTimeWindow,
     } = useStanceStore();
 
-    // Load demo data on mount
     useEffect(() => {
-        setMounted(true);
         if (!dataLoaded) {
             loadDemoData();
         }
     }, [dataLoaded, loadDemoData]);
 
-    if (!mounted || !dataLoaded) {
+    if (!dataLoaded) {
         return (
             <div className="stance-demo stance-demo--loading">
                 <div className="loading-spinner" />
@@ -51,13 +52,7 @@ export default function StanceDemoPage() {
         );
     }
 
-    // Get some interesting voices (those with flips)
-    const voicesWithFlips = voices.filter(v =>
-        flipEvents.some(f => f.voice_id === v.voice_id)
-    );
-    const featuredVoices = voicesWithFlips.length > 0
-        ? voicesWithFlips.slice(0, 3)
-        : voices.slice(0, 3);
+
 
     return (
         <div className="min-h-screen bg-black text-white premium-grid-bg">
@@ -95,7 +90,7 @@ export default function StanceDemoPage() {
 
                 {/* Controls & Stats */}
                 <div className="grid grid-cols-1 lg:grid-cols-4 gap-6">
-                    <div className="lg:col-span-3 p-6 rounded-2xl bg-white/[0.02] border border-white/[0.06]">
+                    <LiquidGlassCard className="lg:col-span-3">
                         <div className="flex flex-wrap gap-6 items-end">
                             <div className="space-y-2">
                                 <label className="text-xs font-semibold text-white/40 uppercase tracking-wider">Target Topic</label>
@@ -112,18 +107,17 @@ export default function StanceDemoPage() {
 
                             <div className="space-y-2">
                                 <label className="text-xs font-semibold text-white/40 uppercase tracking-wider">Time Window</label>
-                                <div className="flex bg-white/5 rounded-lg p-1 border border-white/10">
+                                <div className="flex bg-white/5 rounded-lg p-1 border border-white/10 gap-1">
                                     {(['24h', '7d', '30d'] as const).map(tw => (
-                                        <button
+                                        <LiquidGlassButton
                                             key={tw}
-                                            className={`px-4 py-1.5 rounded-md text-sm font-medium transition-all ${timeWindow === tw
-                                                ? 'bg-violet-500/20 text-violet-300 shadow-sm'
-                                                : 'text-white/40 hover:text-white'
-                                                }`}
+                                            variant={timeWindow === tw ? 'primary' : 'ghost'}
+                                            size="sm"
                                             onClick={() => setTimeWindow(tw)}
+                                            className="px-3"
                                         >
                                             {tw}
-                                        </button>
+                                        </LiquidGlassButton>
                                     ))}
                                 </div>
                             </div>
@@ -158,22 +152,25 @@ export default function StanceDemoPage() {
                                 })}
                             </div>
                         )}
-                    </div>
+                    </LiquidGlassCard>
 
                     {/* Quick Stats */}
                     <div className="lg:col-span-1 grid grid-cols-2 gap-4">
-                        <div className="p-4 rounded-xl bg-white/[0.02] border border-white/[0.06] flex flex-col items-center justify-center">
-                            <span className="text-3xl font-bold text-white">{voices.length}</span>
-                            <span className="text-xs text-white/40 uppercase">Voices</span>
-                        </div>
-                        <div className="p-4 rounded-xl bg-white/[0.02] border border-white/[0.06] flex flex-col items-center justify-center">
-                            <span className="text-3xl font-bold text-white">{flipEvents.length}</span>
-                            <span className="text-xs text-white/40 uppercase">Flips</span>
-                        </div>
-                        <div className="p-4 rounded-xl bg-white/[0.02] border border-white/[0.06] flex flex-col items-center justify-center col-span-2">
-                            <span className="text-3xl font-bold text-white">{topics.length}</span>
-                            <span className="text-xs text-white/40 uppercase">Active Topics</span>
-                        </div>
+                        <LiquidGlassStatCard
+                            title="Voices"
+                            value={voices.length}
+                            className="flex flex-col items-center justify-center"
+                        />
+                        <LiquidGlassStatCard
+                            title="Flips"
+                            value={flipEvents.length}
+                            className="flex flex-col items-center justify-center"
+                        />
+                        <LiquidGlassStatCard
+                            title="Active Topics"
+                            value={topics.length}
+                            className="col-span-2 flex flex-col items-center justify-center"
+                        />
                     </div>
                 </div>
 
@@ -181,7 +178,7 @@ export default function StanceDemoPage() {
                 <div className="grid grid-cols-1 xl:grid-cols-2 gap-8">
                     {/* Topic Radar */}
                     {selectedTopicId && (
-                        <section className="p-6 rounded-2xl bg-white/[0.02] border border-white/[0.06]">
+                        <LiquidGlassCard>
                             <h2 className="text-lg font-bold text-white mb-6 flex items-center gap-2">
                                 <span className="text-violet-400">●</span> Stance Radar
                             </h2>
@@ -189,12 +186,12 @@ export default function StanceDemoPage() {
                                 topicId={selectedTopicId}
                                 onVoiceClick={(voiceId) => addToCompare(voiceId)}
                             />
-                        </section>
+                        </LiquidGlassCard>
                     )}
 
                     {/* Comparison View */}
                     {comparedVoiceIds.length >= 2 && selectedTopicId && (
-                        <section className="p-6 rounded-2xl bg-white/[0.02] border border-white/[0.06]">
+                        <LiquidGlassCard>
                             <h2 className="text-lg font-bold text-white mb-6 flex items-center gap-2">
                                 <span className="text-blue-400">●</span> Trajectory Comparison
                             </h2>
@@ -204,58 +201,71 @@ export default function StanceDemoPage() {
                                 width={600}
                                 height={400}
                             />
-                        </section>
+                        </LiquidGlassCard>
                     )}
                 </div>
 
-                {/* Cards Section */}
+                {/* NEW: Stance Flip Cards with Rich Mock Data */}
                 <section>
                     <div className="flex items-center justify-between mb-6">
-                        <h2 className="text-xl font-bold text-white">Recent Stance Flips</h2>
-                        <button className="text-sm text-violet-400 hover:text-violet-300 transition-colors">View All Analysis →</button>
+                        <h2 className="text-xl font-bold text-white flex items-center gap-2">
+                            <span className="text-2xl">🔄</span>
+                            Recent Stance Flips
+                        </h2>
+                        <span className="text-sm text-violet-400">
+                            {stanceFlips.length} flips tracked
+                        </span>
                     </div>
-                    <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-                        {featuredVoices.map(voice => (
-                            <div key={voice.voice_id} className="transform hover:-translate-y-1 transition-transform duration-300">
-                                <VoiceStanceCard
-                                    voiceId={voice.voice_id}
-                                    topicId={selectedTopicId || topics[0]?.topic_id || ''}
-                                    width={400}
-                                    height={280}
-                                />
-                            </div>
-                        ))}
+
+                    {/* Filter Controls */}
+                    <div className="mb-6">
+                        <StanceFlipFilters
+                            onMagnitudeChange={(_magnitudes) => {/* filter logic handled by component */ }}
+                            onTopicChange={(_topic) => {/* filter logic handled by component */ }}
+                            onDateRangeChange={(_range) => {/* filter logic handled by component */ }}
+                            topics={[...new Set(stanceFlips.map(f => f.topic))]}
+                            selectedMagnitudes={['minor', 'major', 'complete']}
+                            selectedTopic={null}
+                            selectedDateRange="30d"
+                        />
                     </div>
+
+                    <StanceFlipGrid
+                        flips={getRecentFlips(6)}
+                        columns={2}
+                    />
                 </section>
 
-                {/* Flip Feed */}
-                <section className="p-6 rounded-2xl bg-white/[0.02] border border-white/[0.06]">
-                    <h2 className="text-xl font-bold text-white mb-6">Intelligence Feed</h2>
-                    <div className="space-y-4">
-                        {flipEvents.slice(0, 5).map(flip => {
-                            const voice = voices.find(v => v.voice_id === flip.voice_id);
-                            const topic = topics.find(t => t.topic_id === flip.topic_id);
-                            return (
-                                <div key={flip.id} className="flex items-center gap-4 p-4 rounded-xl bg-white/[0.02] border border-white/5 hover:bg-white/[0.04] transition-colors">
-                                    <div className={`w-10 h-10 rounded-full flex items-center justify-center text-lg font-bold ${flip.delta_stance > 0 ? 'bg-green-500/20 text-green-400' : 'bg-red-500/20 text-red-400'
-                                        }`}>
-                                        {flip.delta_stance > 0 ? '↑' : '↓'}
-                                    </div>
-                                    <div className="flex-1">
-                                        <div className="flex items-baseline justify-between mb-1">
-                                            <h4 className="font-bold text-white">{voice?.display_name}</h4>
-                                            <span className="text-xs text-white/40">{new Date(flip.t0).toLocaleDateString()}</span>
-                                        </div>
-                                        <p className="text-sm text-white/60">
-                                            Significant shift on <span className="text-white font-medium">{topic?.label}</span>
-                                            {' '}<span className="text-white/30">•</span>{' '}
-                                            <span className="font-mono text-xs opacity-70">{flip.stance_before.toFixed(2)} → {flip.stance_after.toFixed(2)}</span>
-                                        </p>
-                                    </div>
+                {/* Sidebar: Compact Flip List */}
+                <section className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+                    {/* Original voice cards */}
+                    <LiquidGlassCard className="lg:col-span-2">
+                        <h2 className="text-lg font-bold text-white mb-4">Voice Stance Cards</h2>
+                        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                            {voices.slice(0, 4).map(voice => (
+                                <div key={voice.voice_id} className="transform hover:-translate-y-1 transition-transform duration-300">
+                                    <VoiceStanceCard
+                                        voiceId={voice.voice_id}
+                                        topicId={selectedTopicId || topics[0]?.topic_id || ''}
+                                        width={350}
+                                        height={240}
+                                    />
                                 </div>
-                            );
-                        })}
-                    </div>
+                            ))}
+                        </div>
+                    </LiquidGlassCard>
+
+                    {/* Compact list sidebar */}
+                    <LiquidGlassCard>
+                        <h2 className="text-lg font-bold text-white mb-4 flex items-center gap-2">
+                            <span className="text-lg">📋</span>
+                            Quick View
+                        </h2>
+                        <StanceFlipList
+                            flips={stanceFlips}
+                            maxItems={8}
+                        />
+                    </LiquidGlassCard>
                 </section>
             </main>
         </div>

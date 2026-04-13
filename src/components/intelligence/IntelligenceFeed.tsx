@@ -106,13 +106,10 @@ export function IntelligenceFeed({
     compact = false,
     showHeader = true,
 }: IntelligenceFeedProps) {
-    const [items, setItems] = useState<FeedItem[]>([]);
+    const [items, setItems] = useState<FeedItem[]>(() => generateDemoFeedItems());
     const [isLive, setIsLive] = useState(true);
 
-    // Initialize with demo data
     useEffect(() => {
-        setItems(generateDemoFeedItems());
-
         // Simulate live updates
         if (!isLive) return;
 

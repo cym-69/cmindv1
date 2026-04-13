@@ -3,6 +3,7 @@
 import React, { useEffect, useState, useMemo, useRef } from 'react';
 import dynamic from 'next/dynamic';
 import { useStanceStore } from '@/lib/stanceStore';
+import type { GlobeMethods } from 'react-globe.gl';
 // StanceRing import removed as we use native DOM elements for performance
 // Voice import removed
 
@@ -32,6 +33,23 @@ interface VoiceLocation {
     lng: number;
     city: string;
     country: string;
+}
+
+interface GlobeDataPoint {
+    id: string;
+    name: string;
+    lat: number;
+    lng: number;
+    size: number;
+    color: string;
+    ringData: {
+        stance: number;
+        confidence: number;
+        has_recent_flip?: boolean;
+    } | null;
+    onClick?: () => void;
+    city?: string;
+    avatar?: string;
 }
 
 // Deterministic location generator based on voice ID hash
@@ -89,23 +107,23 @@ export default function GlobeViz({
     onVoiceClick,
     markers: externalMarkers,
 }: GlobeVizProps) {
-    // Use any for Globe ref as types are complex to match exactly with dynamic import
-    const globeEl = useRef<any>(null);
+    const globeEl = useRef<GlobeMethods | undefined>(undefined);
     const { voices, getStanceRingData } = useStanceStore();
     const [mounted, setMounted] = useState(false);
-    const [webglSupported, setWebglSupported] = useState(true);
-    const containerRef = useRef<HTMLDivElement>(null);
-
-    // Check WebGL support
-    useEffect(() => {
+    const [webglSupported] = useState(() => {
+        if (typeof window === 'undefined') return true;
         try {
             const canvas = document.createElement('canvas');
-            const gl = canvas.getContext('webgl') || canvas.getContext('experimental-webgl');
-            setWebglSupported(!!gl);
+            return !!(canvas.getContext('webgl') || canvas.getContext('experimental-webgl'));
         } catch {
-            setWebglSupported(false);
+            return false;
         }
-        setMounted(true);
+    });
+    const containerRef = useRef<HTMLDivElement>(null);
+
+    useEffect(() => {
+        const frame = requestAnimationFrame(() => setMounted(true));
+        return () => cancelAnimationFrame(frame);
     }, []);
 
 
@@ -223,7 +241,8 @@ export default function GlobeViz({
                 htmlElementsData={globeData}
                 htmlLat="lat"
                 htmlLng="lng"
-                htmlElement={(d: any) => {
+                htmlElement={(point) => {
+                    const d = point as GlobeDataPoint;
                     const el = document.createElement('div');
                     el.className = 'globe-marker';
                     el.style.cursor = 'pointer';

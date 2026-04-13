@@ -1,7 +1,7 @@
 'use client';
 
-import { useRef, useState, useMemo, Suspense, useEffect } from 'react';
-import { Canvas, useFrame, useThree } from '@react-three/fiber';
+import { useRef, useState, useMemo, Suspense } from 'react';
+import { Canvas, useFrame } from '@react-three/fiber';
 import { OrbitControls, Stars, Html, Line } from '@react-three/drei';
 import * as THREE from 'three';
 import { ExpandIcon, CollapseIcon } from '@/components/ui/Icons';
@@ -105,10 +105,10 @@ function HolographicSphere() {
             <mesh ref={meshRef}>
                 <sphereGeometry args={[2, 64, 64]} />
                 <meshBasicMaterial
-                    color="#ffffff"
+                    color="#00f3ff"
                     wireframe
                     transparent
-                    opacity={0.12}
+                    opacity={0.08}
                 />
             </mesh>
 
@@ -148,10 +148,10 @@ function LatitudeLine({ latitude, radius }: { latitude: number; radius: number }
     return (
         <Line
             points={points}
-            color="#666666"
+            color="#00f3ff"
             lineWidth={0.5}
             transparent
-            opacity={0.3}
+            opacity={0.15}
         />
     );
 }
@@ -169,10 +169,10 @@ function LongitudeLine({ longitude, radius }: { longitude: number; radius: numbe
     return (
         <Line
             points={points}
-            color="#666666"
+            color="#8b5cf6"
             lineWidth={0.5}
             transparent
-            opacity={0.3}
+            opacity={0.15}
         />
     );
 }
@@ -206,9 +206,9 @@ function DataPoint({
             <mesh rotation={[Math.PI / 2, 0, 0]}>
                 <ringGeometry args={[size * 1.8, size * 2.5, 32]} />
                 <meshBasicMaterial
-                    color="#ffffff"
+                    color="#00f3ff"
                     transparent
-                    opacity={hovered ? 0.8 : 0.4}
+                    opacity={hovered ? 0.6 : 0.2}
                     side={THREE.DoubleSide}
                 />
             </mesh>
@@ -217,9 +217,9 @@ function DataPoint({
             <mesh>
                 <sphereGeometry args={[size * 1.5, 8, 8]} />
                 <meshBasicMaterial
-                    color="#333333"
+                    color="#8b5cf6"
                     transparent
-                    opacity={0.3}
+                    opacity={0.4}
                 />
             </mesh>
 
@@ -307,10 +307,10 @@ function ArcLine({ start, end }: { start: THREE.Vector3; end: THREE.Vector3 }) {
     return (
         <Line
             points={points}
-            color="#ffffff"
+            color="#00f3ff"
             lineWidth={1}
             transparent
-            opacity={0.15}
+            opacity={0.3}
             dashed
             dashSize={0.05}
             gapSize={0.05}
@@ -354,6 +354,41 @@ function GlobeScene({
                 speed={0.3}
             />
 
+            {/* Atmosphere Glow - Neon Cyan/Purple Gradient */}
+            <mesh scale={[2.2, 2.2, 2.2]}>
+                <sphereGeometry args={[1, 64, 64]} />
+                <shaderMaterial
+                    transparent
+                    side={THREE.BackSide}
+                    uniforms={{
+                        c: { value: 0.1 },
+                        p: { value: 2.0 },
+                        glowColor: { value: new THREE.Color('#8b5cf6') },
+                        viewVector: { value: new THREE.Vector3(0, 0, 3.5) }
+                    }}
+                    vertexShader={`
+                        uniform vec3 viewVector;
+                        uniform float c;
+                        uniform float p;
+                        varying float intensity;
+                        void main() {
+                            vec3 vNormal = normalize(normalMatrix * normal);
+                            vec3 vNormel = normalize(normalMatrix * viewVector);
+                            intensity = pow(c - dot(vNormal, vNormel), p);
+                            gl_Position = projectionMatrix * modelViewMatrix * vec4( position, 1.0 );
+                        }
+                    `}
+                    fragmentShader={`
+                        uniform vec3 glowColor;
+                        varying float intensity;
+                        void main() {
+                            vec3 glow = glowColor * intensity;
+                            gl_FragColor = vec4( glow, 0.3 * intensity );
+                        }
+                    `}
+                />
+            </mesh>
+
             {/* Globe */}
             <group>
                 <HolographicSphere />
@@ -373,14 +408,16 @@ function GlobeScene({
                 ))}
             </group>
 
-            {/* Controls - closer zoom */}
+            {/* Controls - interactive */}
             <OrbitControls
                 enablePan={false}
                 enableZoom={true}
                 minDistance={2.5}
                 maxDistance={6}
                 autoRotate={autoRotate}
-                autoRotateSpeed={0.3}
+                autoRotateSpeed={0.5}
+                enableDamping={true}
+                dampingFactor={0.05}
             />
         </>
     );

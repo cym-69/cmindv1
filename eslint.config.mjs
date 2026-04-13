@@ -12,6 +12,11 @@ const eslintConfig = defineConfig([
     "out/**",
     "build/**",
     "next-env.d.ts",
+    // Local workspace artifacts / backups:
+    ".agent/**",
+    ".omx/**",
+    "Kimi_Agent_CultMinds 360 Animated UI/**",
+    "ts-errors.txt",
   ]),
 ]);
 
